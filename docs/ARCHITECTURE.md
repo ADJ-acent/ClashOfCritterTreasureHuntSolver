@@ -50,11 +50,13 @@ The bomb toggle is hidden and ignored in this mode (`bombEnabled()`), because we
 
 ### Detector advice
 
-`scheduleDetectorAdvice()` runs after every `recompute()` and writes one line above the board: use it now, wait until k more treasures are found, or keep it for another stage (charges stack). `detectorSim()` plays random layouts out with no use, a use now, and a use after each k, and compares the empty digs wasted, which is the only cost that differs. It works from the full list of layouts (`dpSolve().layouts()`), narrowed after each dig. **Do not swap the list for a random sample**: the simulated player then quickly knows the true layout, and the savings come out far too low (stage 15 showed 1.9 digs instead of 3.9 with 20,000 samples). Above `DET_MAX_LAYOUTS` the line says to dig a few more tiles first. It runs in 12 ms slices, up to 1,000 games or 2 s, and the next change cancels it.
+`scheduleDetectorAdvice()` runs after every `recompute()` and writes one line above the board: use it now, wait until k more treasures are found, or keep it for another stage (charges stack). `detectorSim()` plays random layouts out with no use, a use now, and a use after each k, and compares the empty digs wasted, which is the only cost that differs. It works from the full list of layouts (`dpSolve().layouts()`), narrowed after each dig. **Do not swap the list for a random sample**: the simulated player then quickly knows the true layout, and the savings come out far too low (stage 15 showed 1.9 digs instead of 3.9 with 20,000 samples). Above `DET_MAX_LAYOUTS`, unedited presets use `DET_OPENINGS`, worked out ahead of time by `scripts/detector-openings.js` (run it again if one of those presets changes; a test checks that every big preset has a row). Other boards that big are told to dig a few more tiles first. It runs in 12 ms slices, up to 1,000 games or 2 s, and the next change cancels it.
 
 `#detectorOut[data-kind]` sets the box's colour and icon: `now` green, `wait` amber (also used for too many layouts), `keep` red.
 
 The `wait` text also gives the saving for using it now, for players with charges to spare.
+
+Treasures in the same spot in every layout (`dpSolve().fixed`) count as already found here, and the ★ skips them while anything else is left to find. Only the exact solver works them out.
 
 It considers one use at a time and does not track charges, so "keep" means the saving here is under `DET_MIN_SAVE` digs, not that a specific later stage was compared. The line shows the saving in pickaxes so the player can weigh that.
 

@@ -212,7 +212,7 @@ test("the notice asks for stages once per browser, and the link reopens it", () 
   const open = doc => doc.querySelector("#pawDialog").hasAttribute("open");
   const a = boot(storage);
   assert.ok(open(a.doc));
-  assert.match(a.doc.querySelector("#pawDialog").textContent, /haven't checked them ourselves[\s\S]*Post a screenshot on Discord/);
+  assert.match(a.doc.querySelector("#pawDialog").textContent, /Stages 1 and 5 come from test server videos[\s\S]*Post a screenshot on Discord/);
   assert.match(a.doc.querySelector("#pawDialog a").href, /^https:\/\/discord\.com\//);
   click(a.window, a.doc.querySelector("#pawClose"));
   assert.ok(!open(a.doc));
@@ -341,6 +341,8 @@ test("the board says whether the Detector is worth using", async () => {
   assert.match(await advice(doc), /Use the Detector now/, "one 1×2 somewhere in 49 tiles");
   assert.strictEqual(kind(), "now");
   window.loadStage(12);
+  window.eval("markCustom()");                     // too big, and no longer a known preset
+  window.recompute();
   assert.match(await advice(doc), /Don't use the Detector yet/);
   assert.strictEqual(kind(), "wait");
   window.loadStage(2);
@@ -370,4 +372,35 @@ test("picking custom clears the board and treasures and points at the shape edit
   add(window, doc, "1×2");                         // correcting a preset keeps the board
   assert.strictEqual(doc.querySelector("#stageSelect").value, "");
   assert.ok(window.eval('state.cells.some(c => c.status === "blocked")'));
+});
+
+test("every preset too big for the page has opening Detector figures, and they carry on after a dig", async () => {
+  const { window, doc } = bootBlank();
+  const bad = window.eval(`PAW_STAGES.flatMap(s => s.sets.map((set, i) => {
+    loadStage(s.n, i);
+    const row = DET_OPENINGS[s.n + "/" + i], big = lastResult.total > DET_MAX_LAYOUTS;
+    return big === !!row && (!row || row.length === set.reduce((a, [, n]) => a + n, 0)) ? "" : s.n + "/" + i;
+  })).filter(Boolean).join()`);
+  assert.strictEqual(bad, "");
+  window.loadStage(12, 0);
+  const first = await advice(doc), n = +first.match(/Find (\d) more/)[1];
+  assert.match(first, /Using it now would save/);
+  window.eval("commitItem(state.pieces.find(p => p.w * p.h === 2), [0, 1], 0)");
+  const then = await advice(doc);
+  assert.match(then, new RegExp("Find " + (n - 1) + " more"));
+  assert.doesNotMatch(then, /Using it now/, "the opening figure for a use now is out of date");
+});
+
+test("the star skips a treasure whose spot is already certain, until nothing else is left", async () => {
+  const { window, doc } = bootBlank();
+  shape(window, doc, [0, 1, 14, 15, 16, 17, 18]);          // a pair of tiles and a strip of five
+  add(window, doc, "1×4");
+  add(window, doc, "1×2");                                  // 1×4 must be in the strip of five, so 1×2 is at 0-1
+  const stars = () => cells(doc).flatMap((c, i) => (c.classList.contains("best") ? [i] : []));
+  assert.strictEqual(pct(cells(doc)[0]), 100);
+  assert.ok(stars().length && stars().every(i => i >= 14), "stars: " + stars());
+  click(window, cells(doc)[14], { shiftKey: true });        // now both are certain
+  assert.ok(stars().includes(0) && stars().includes(15));
+  await new Promise(r => setTimeout(r, 300));
+  assert.strictEqual(doc.querySelector("#detectorOut").textContent, "", "nothing left to look for");
 });
