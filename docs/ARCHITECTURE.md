@@ -46,7 +46,17 @@ What Pawprints adds:
 - **Detector marks.** The Detector marks three random treasure tiles that are still undug. Every layout has the same number of undug treasure tiles, so a mark is equally likely under each layout that covers it, and the posterior is simply *uniform over layouts that cover every mark*. `markedCells()` feeds that to the engines: `dpSolve` refuses to leave a marked cell empty, `tryExact` and `monteCarlo` drop layouts that miss one. With marks present the DP runs even if its toggle is off, since sampling would reject nearly everything. In the estimator, `sampleLayout()` covers the marks first and both simulators dig them first. A mark stays on its cell under a located treasure, so clearing a misplaced treasure restores it.
 - **Unconfirmed presets.** `PAW_STAGES` (stages 1 to 17) is copied from [easterngd/pawprints-solver](https://github.com/easterngd/pawprints-solver), a fork of this project under the same license. Each entry has a `mask` (the board's shape) as well as `sets`, and `stageList()` picks the list for the current event. Changing the shape makes the board custom, and a saved board must match the mask to keep its stage label. `#pawDialog` opens once per browser (`th.pawNotice`), says the data is unconfirmed and asks for corrections; `#pawShareLink` reopens it. Without `localStorage` it stays shut.
 
-Not modelled: when to use the Detector. The estimate assumes no further uses. "Operation Pawprints" and "Detector" have **not** been checked against the non-English clients: the event name is left in English everywhere, and "Detector" is a plain translation (see the glossary below).
+The bomb toggle is hidden and ignored in this mode (`bombEnabled()`), because we have not confirmed that the event has bombs.
+
+### Detector advice
+
+`scheduleDetectorAdvice()` runs after every `recompute()` and writes one line above the board: use it now, wait until k more treasures are found, or keep it for another stage (charges stack). `detectorSim()` plays random layouts out with no use, a use now, and a use after each k, and compares the empty digs wasted, which is the only cost that differs. It works from the full list of layouts (`dpSolve().layouts()`), narrowed after each dig. **Do not swap the list for a random sample**: the simulated player then quickly knows the true layout, and the savings come out far too low (stage 15 showed 1.9 digs instead of 3.9 with 20,000 samples). Above `DET_MAX_LAYOUTS` the line says to dig a few more tiles first. It runs in 12 ms slices, up to 1,000 games or 2 s, and the next change cancels it.
+
+`#detectorOut[data-kind]` sets the box's colour and icon: `now` green, `wait` amber (also used for too many layouts), `keep` red.
+
+It considers one use at a time and does not track charges, so "keep" means the saving here is under `DET_MIN_SAVE` digs, not that a specific later stage was compared. The line shows the saving in pickaxes so the player can weigh that.
+
+The pick-cost estimate assumes no further uses. "Operation Pawprints" and "Detector" have **not** been checked against the non-English clients: the event name is left in English everywhere, and "Detector" is a plain translation (see the glossary below).
 
 ## Solver — per-tile probability
 

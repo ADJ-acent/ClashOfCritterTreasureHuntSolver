@@ -193,7 +193,7 @@
     <section>
       <h2 data-i18n="estimate.heading">Stima del costo in picconi</h2>
       <button id="estimate" data-i18n="estimate.button">Stima i picconi per finire</button>
-      <label class="dp-toggle" style="display:flex;align-items:center;gap:6px;margin:8px 0 0;font-size:13px;cursor:pointer" title="Si presume che scavare una casella vuota possa innescare una bomba che scopre caselle extra gratis, riducendo la stima. Scavare una casella con tesoro non ne innesca mai una." data-i18n-title="bomb.title">
+      <label class="dp-toggle" data-mode="hunt" hidden="" style="display:flex;align-items:center;gap:6px;margin:8px 0 0;font-size:13px;cursor:pointer" title="Si presume che scavare una casella vuota possa innescare una bomba che scopre caselle extra gratis, riducendo la stima. Scavare una casella con tesoro non ne innesca mai una." data-i18n-title="bomb.title">
         <input type="checkbox" id="bombToggle"> <span data-i18n="bomb.label">Considera le bombe</span> <span class="hint" style="display:inline;margin:0" data-i18n="bomb.sub">le bombe scoprono caselle gratis</span>
       </label>
       <div id="estimateOut" class="hint" style="margin-top:8px"></div>
@@ -210,6 +210,7 @@
       <button id="editShape" type="button" data-i18n="paw.editShape">Modifica la forma della griglia</button>
       <button id="openAll" type="button" hidden="" data-i18n="paw.openAll">Rendi scavabili tutte le caselle</button>
     </div>
+    <div id="detectorOut" data-mode="paw" role="status"></div>
     <div id="grid"></div>
     <div class="legend">
       <div class="legend-scale"><span>0%</span><div class="bar"></div><span>100%</span></div>

@@ -34,7 +34,7 @@ It covers two events, chosen with the **Event** dropdown:
 2. If the board is wrong or the stage has no preset, click **Edit board shape**, click tiles to add or remove them, then click **Done**. Correct the treasures and the pickaxes per tile in the setup panel.
 3. Dig as above. When the Detector marks tiles in the game, click each one and choose **Marked by the Detector**. Those tiles become certain, and every other probability updates to match.
 
-The app does not yet advise on *when* to use the Detector, and the pick-cost estimate does not assume future uses.
+Above the board, a coloured box says whether to use the Detector now (green), wait until you find more treasures (amber), or keep the charge for another stage (red), and how much it should save. The pick-cost estimate does not assume any future uses.
 
 ## How the math works
 
