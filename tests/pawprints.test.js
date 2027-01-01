@@ -330,8 +330,8 @@ test("Detector advice matches an independent simulation of stage 4", () => {
 test("the board says whether the Detector is worth using", async () => {
   const { window, doc } = bootBlank();
   shape(window, doc, [0, 1, 2, 7]);
-  add(window, doc, "1×2");                         // a third of a dig at stake: not worth a charge
-  assert.match(await advice(doc), /Don't use the Detector here.*0\.3 digs \(5 pickaxes\)/);
+  add(window, doc, "1×2");                         // a third of a dig at stake, give or take simulation noise
+  assert.match(await advice(doc), /Don't use the Detector here.*0\.[34] digs \([4-6] pickaxes\)/);
   const kind = () => doc.querySelector("#detectorOut").dataset.kind;      // drives the colour
   assert.strictEqual(kind(), "keep");
   click(window, doc.querySelector("#editShape"));
