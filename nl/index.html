@@ -7,8 +7,8 @@
 
 <!-- The JS rewrites document.title from the app.pageTitle i18n string on load; this static title is the
      no-JS / first-paint fallback and is kept in sync with the English app.pageTitle. -->
-<title>Kansberekening voor de Schattenjacht van Clash of Critters</title>
-<meta name="description" content="Gratis solver voor de Schattenjacht van Clash of Critters: de kans dat elk verborgen vakje een schat bedekt, het beste vakje om te graven en de houwelen die je nodig hebt om elk level uit te spelen.">
+<title>Operation Pawprints | Kansberekening voor de Schattenjacht van Clash of Critters</title>
+<meta name="description" content="Gratis solver voor Operation Pawprints en de Schattenjacht van Clash of Critters: de kans dat elk verborgen vakje een schat bedekt, het beste vakje om te graven en de houwelen die je nodig hebt om elk level uit te spelen.">
 <link rel="canonical" href="https://adj-acent.github.io/ClashOfCritterTreasureHuntSolver/nl/">
 <meta name="robots" content="index, follow">
 
@@ -38,9 +38,9 @@
 
 <!-- Open Graph (link previews on Discord, Reddit, forums, etc.) -->
 <meta property="og:locale" content="nl_NL"><meta property="og:type" content="website">
-<meta property="og:site_name" content="Clash of Critters Treasure Hunt Solver">
-<meta property="og:title" content="Kansberekening voor de Schattenjacht van Clash of Critters">
-<meta property="og:description" content="Gratis solver voor de Schattenjacht van Clash of Critters: de kans dat elk verborgen vakje een schat bedekt, het beste vakje om te graven en de houwelen die je nodig hebt om elk level uit te spelen.">
+<meta property="og:site_name" content="Clash of Critters Operation Pawprints &amp; Treasure Hunt Solver">
+<meta property="og:title" content="Operation Pawprints | Kansberekening voor de Schattenjacht van Clash of Critters">
+<meta property="og:description" content="Gratis solver voor Operation Pawprints en de Schattenjacht van Clash of Critters: de kans dat elk verborgen vakje een schat bedekt, het beste vakje om te graven en de houwelen die je nodig hebt om elk level uit te spelen.">
 <meta property="og:url" content="https://adj-acent.github.io/ClashOfCritterTreasureHuntSolver/nl/">
 <meta property="og:image" content="https://adj-acent.github.io/ClashOfCritterTreasureHuntSolver/icon.png">
 <meta property="og:image:width" content="512">
@@ -48,8 +48,8 @@
 
 <!-- Twitter / X card -->
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="Kansberekening voor de Schattenjacht van Clash of Critters">
-<meta name="twitter:description" content="Gratis solver voor de Schattenjacht van Clash of Critters: de kans dat elk verborgen vakje een schat bedekt, het beste vakje om te graven en de houwelen die je nodig hebt om elk level uit te spelen.">
+<meta name="twitter:title" content="Operation Pawprints | Kansberekening voor de Schattenjacht van Clash of Critters">
+<meta name="twitter:description" content="Gratis solver voor Operation Pawprints en de Schattenjacht van Clash of Critters: de kans dat elk verborgen vakje een schat bedekt, het beste vakje om te graven en de houwelen die je nodig hebt om elk level uit te spelen.">
 <meta name="twitter:image" content="https://adj-acent.github.io/ClashOfCritterTreasureHuntSolver/icon.png">
 
 <!-- Structured data: tells Google this is a free browser-based tool -->
@@ -57,11 +57,11 @@
 {
   "@context": "https://schema.org",
   "@type": "WebApplication",
-  "name": "Kansberekening voor de Schattenjacht van Clash of Critters",
+  "name": "Operation Pawprints | Kansberekening voor de Schattenjacht van Clash of Critters",
   "url": "https://adj-acent.github.io/ClashOfCritterTreasureHuntSolver/nl/",
   "image": "https://adj-acent.github.io/ClashOfCritterTreasureHuntSolver/icon.png",
-  "description": "Gratis solver voor de Schattenjacht van Clash of Critters: de kans dat elk verborgen vakje een schat bedekt, het beste vakje om te graven en de houwelen die je nodig hebt om elk level uit te spelen.",
-  "keywords": "Clash of Critters, Treasure Hunt, 营地寻宝, 營地尋寶, Chiến Thú Hỗn Chiến, treasure hunt solver, probability, heatmap",
+  "description": "Gratis solver voor Operation Pawprints en de Schattenjacht van Clash of Critters: de kans dat elk verborgen vakje een schat bedekt, het beste vakje om te graven en de houwelen die je nodig hebt om elk level uit te spelen.",
+  "keywords": "Clash of Critters, Operation Pawprints, Treasure Hunt, 营地寻宝, 營地尋寶, Chiến Thú Hỗn Chiến, treasure hunt solver, probability, heatmap",
   "applicationCategory": "GameApplication",
   "operatingSystem": "Any (modern web browser)",
   "browserRequirements": "Requires JavaScript",
@@ -98,8 +98,8 @@
 <body>
 <header>
   <div class="head-main">
-    <h1 data-i18n="app.title">Kansberekening voor de Schattenjacht van Clash of Critters</h1>
-    <p data-i18n="app.subtitle">Een heatmap met kansen voor het Schattenjacht-event van Clash of Critters. Stel de bordgrootte in, voeg de schatten toe die in dit level begraven liggen en begin met graven. Elk verborgen vakje toont de kans dat er een schat onder ligt.</p>
+    <h1 data-i18n="app.title">Operation Pawprints | Kansberekening voor de Schattenjacht van Clash of Critters</h1>
+    <p data-i18n="app.subtitle">Een heatmap met kansen voor de events Operation Pawprints en Schattenjacht van Clash of Critters. Stel de bordgrootte in, voeg de schatten toe die in dit level begraven liggen en begin met graven. Elk verborgen vakje toont de kans dat er een schat onder ligt.</p>
   </div>
   <!-- Real links, one per locale URL, not a control that swaps text in place: the URL and the
        language must never disagree. This is also how the per-locale pages get crawled and how
@@ -133,6 +133,15 @@
   <div class="panel controls">
     <section>
       <h2 data-i18n="setup.heading">Level instellen</h2>
+      <!-- Which event the page solves. Elements tagged data-mode show in that event only (setMode()). -->
+      <div class="row" style="margin-bottom:8px">
+        <label><span data-i18n="event.label">Event</span>
+          <select id="modeSelect">
+            <option value="paw" data-i18n="event.pawprints">Operation Pawprints</option>
+            <option value="hunt" data-i18n="notice.patchHeading">Schattenjacht</option>
+          </select>
+        </label>
+      </div>
       <div class="row">
         <label><span data-i18n="setup.preset">Preset</span>
           <select id="stageSelect">
@@ -150,7 +159,8 @@
       <div id="stageInfo" class="hint"></div>
       <!-- Reopens the patch notice. It sits here, not in the footer, because this is
            where someone meets the set picker and might send a screenshot of a set. -->
-      <button id="presetsLink" type="button" class="linkish" data-i18n="notice.why">Waarom heeft een level meerdere sets?</button>
+      <button id="presetsLink" type="button" class="linkish" data-mode="hunt" hidden="" data-i18n="notice.why">Waarom heeft een level meerdere sets?</button>
+      <button id="pawShareLink" type="button" class="linkish" data-mode="paw" data-i18n="paw.share">Foute preset melden</button>
       <div class="row" style="margin-top:8px">
         <label><span data-i18n="setup.gridSize">Bordgrootte</span> <input id="gridSize" type="number" min="2" max="12" value="5"> × <span id="gridSizeEcho">5</span></label>
       </div>
@@ -196,6 +206,10 @@
     <label class="dp-toggle" style="display:flex;align-items:center;gap:6px;margin:6px 0;font-size:13px;cursor:pointer" title="Bereken exacte kansen met een solver op basis van dynamisch programmeren in plaats van Monte-Carlo-steekproeven. Meestal even snel of sneller, maar bij levels met veel schatten kan het ~0,5–0,7 s duren en (anders dan bij steekproeven) is er geen tijdslimiet. Zet het uit op minder krachtige apparaten." data-i18n-title="dp.title">
       <input type="checkbox" id="dpToggle"> <span data-i18n="dp.label">Exacte kansen (DP)</span> <span class="hint" style="display:inline;margin:0" data-i18n="dp.sub">exact, geen steekproef</span>
     </label>
+    <div id="pawTools" class="row" data-mode="paw">
+      <button id="editShape" type="button" data-i18n="paw.editShape">Bordvorm bewerken</button>
+      <button id="openAll" type="button" hidden="" data-i18n="paw.openAll">Alle vakjes graafbaar maken</button>
+    </div>
     <div id="grid"></div>
     <div class="legend">
       <div class="legend-scale"><span>0%</span><div class="bar"></div><span>100%</span></div>
@@ -204,10 +218,12 @@
         <span><span style="display:inline-block;width:11px;height:11px;background:repeating-linear-gradient(45deg,var(--item) 0 3px,#9b7b29 3px 6px);border-radius:2px;vertical-align:middle"></span> <span data-i18n="legend.located">⛏ gevonden (nog begraven)</span></span>
         <span><span style="display:inline-block;width:11px;height:11px;background:var(--item);border-radius:2px;vertical-align:middle"></span> <span data-i18n="legend.dugOut">✓ opgegraven</span></span>
         <span data-i18n="legend.best">★ beste vakje om te graven</span>
+        <span data-mode="paw" data-i18n="paw.mark">◎ Gemarkeerd door de Detector</span>
       </div>
     </div>
     <div class="hint" data-i18n-html="board.hint">Klik op een verborgen vakje en kies <b>Leeg</b> of welke schat je hebt geraakt. Kies daarna de plaatsing die past bij de richting waarin de schat lag. Gevonden schatten moeten nog steeds opgegraven worden. Klik erop om ze als ✓ opgegraven te markeren. De ★ markeert de onbekende vakjes met de hoogste kans, daar graaf je het beste als volgende.</div>
     <div class="hint" data-i18n-html="board.hintShortcut">Snelle manier: <b>Shift-klik</b> op een verborgen vakje om het als leeg te markeren. Op een touchscreen <b>houd je het vakje ingedrukt</b>.</div>
+    <div class="hint" data-mode="paw" data-i18n-html="paw.hint">Als de Detector in het spel vakjes markeert, klik ze hier een voor een aan en kies <b>Gemarkeerd door de Detector</b>. Onder die vakjes ligt zeker een schat, en de andere kansen worden daarop aangepast.</div>
   </div>
 </div>
 
@@ -259,6 +275,19 @@
   <p data-i18n="notice.sets">Elk level haalt zijn schatten uit een van meerdere sets met een vergelijkbare moeilijkheidsgraad. De preset vult de bordgrootte, de houwelen per vakje en de mogelijke sets van dat level in. Zijn er meerdere, kies dan de set die overeenkomt met wat het spel laat zien.</p>
   <div class="notice-actions">
     <button id="noticeClose" type="button" class="primary" data-i18n="notice.gotIt">Begrepen</button>
+  </div>
+</dialog>
+
+<!-- Operation Pawprints notice. Its presets are unconfirmed, so this says where they come from and
+     asks for corrections. Opens once per browser, then from the "Report a wrong preset" link. -->
+<dialog id="pawDialog" class="credits-dialog notice-dialog" aria-labelledby="pawTitle">
+  <h2 id="pawTitle" data-i18n="event.pawprints">Operation Pawprints</h2>
+  <p data-i18n="paw.intro">Dit event heeft de Schattenjacht vervangen, dus de solver opent nu in deze modus. De Schattenjacht is nog steeds beschikbaar via “Event” onder “Level instellen”.</p>
+  <p data-i18n="paw.setup">De presets voor level 1 tot en met 17 komen uit pawprints-solver van easterngd. We hebben ze niet gecontroleerd, dus sommige kunnen fout zijn. Vergelijk voor het graven het bord, de schatten en de houwelen per vakje met het spel. Klopt het bord niet, pas het dan aan met “Bordvorm bewerken”.</p>
+  <p data-i18n="paw.request">Vind je een fout of kom je bij een level zonder preset, post dan een screenshot op Discord. Zorg dat het levelnummer, het hele bord, de lijst met schatten en de houwelen per vakje zichtbaar zijn.</p>
+  <div class="notice-actions">
+    <a href="https://discord.com/channels/1343763804349267989/1517044316177039502" target="_blank" rel="noopener" data-i18n="notice.discord">Screenshot op Discord posten</a>
+    <button id="pawClose" type="button" class="primary" data-i18n="notice.gotIt">Begrepen</button>
   </div>
 </dialog>
 

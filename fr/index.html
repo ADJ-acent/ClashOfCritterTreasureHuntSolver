@@ -7,8 +7,8 @@
 
 <!-- The JS rewrites document.title from the app.pageTitle i18n string on load; this static title is the
      no-JS / first-paint fallback and is kept in sync with the English app.pageTitle. -->
-<title>Solveur de probabilités pour la Chasse au trésor de Clash of Critters</title>
-<meta name="description" content="Solveur gratuit pour la Chasse au trésor de Clash of Critters : la probabilité de chaque case cachée, la meilleure case à creuser et les pioches nécessaires pour terminer chaque niveau.">
+<title>Operation Pawprints | Solveur de probabilités pour la Chasse au trésor de Clash of Critters</title>
+<meta name="description" content="Solveur gratuit pour Operation Pawprints et la Chasse au trésor de Clash of Critters : la probabilité de chaque case cachée, la meilleure case à creuser et les pioches nécessaires pour terminer chaque niveau.">
 <link rel="canonical" href="https://adj-acent.github.io/ClashOfCritterTreasureHuntSolver/fr/">
 <meta name="robots" content="index, follow">
 
@@ -38,9 +38,9 @@
 
 <!-- Open Graph (link previews on Discord, Reddit, forums, etc.) -->
 <meta property="og:locale" content="fr_FR"><meta property="og:type" content="website">
-<meta property="og:site_name" content="Clash of Critters Treasure Hunt Solver">
-<meta property="og:title" content="Solveur de probabilités pour la Chasse au trésor de Clash of Critters">
-<meta property="og:description" content="Solveur gratuit pour la Chasse au trésor de Clash of Critters : la probabilité de chaque case cachée, la meilleure case à creuser et les pioches nécessaires pour terminer chaque niveau.">
+<meta property="og:site_name" content="Clash of Critters Operation Pawprints &amp; Treasure Hunt Solver">
+<meta property="og:title" content="Operation Pawprints | Solveur de probabilités pour la Chasse au trésor de Clash of Critters">
+<meta property="og:description" content="Solveur gratuit pour Operation Pawprints et la Chasse au trésor de Clash of Critters : la probabilité de chaque case cachée, la meilleure case à creuser et les pioches nécessaires pour terminer chaque niveau.">
 <meta property="og:url" content="https://adj-acent.github.io/ClashOfCritterTreasureHuntSolver/fr/">
 <meta property="og:image" content="https://adj-acent.github.io/ClashOfCritterTreasureHuntSolver/icon.png">
 <meta property="og:image:width" content="512">
@@ -48,8 +48,8 @@
 
 <!-- Twitter / X card -->
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="Solveur de probabilités pour la Chasse au trésor de Clash of Critters">
-<meta name="twitter:description" content="Solveur gratuit pour la Chasse au trésor de Clash of Critters : la probabilité de chaque case cachée, la meilleure case à creuser et les pioches nécessaires pour terminer chaque niveau.">
+<meta name="twitter:title" content="Operation Pawprints | Solveur de probabilités pour la Chasse au trésor de Clash of Critters">
+<meta name="twitter:description" content="Solveur gratuit pour Operation Pawprints et la Chasse au trésor de Clash of Critters : la probabilité de chaque case cachée, la meilleure case à creuser et les pioches nécessaires pour terminer chaque niveau.">
 <meta name="twitter:image" content="https://adj-acent.github.io/ClashOfCritterTreasureHuntSolver/icon.png">
 
 <!-- Structured data: tells Google this is a free browser-based tool -->
@@ -57,11 +57,11 @@
 {
   "@context": "https://schema.org",
   "@type": "WebApplication",
-  "name": "Solveur de probabilités pour la Chasse au trésor de Clash of Critters",
+  "name": "Operation Pawprints | Solveur de probabilités pour la Chasse au trésor de Clash of Critters",
   "url": "https://adj-acent.github.io/ClashOfCritterTreasureHuntSolver/fr/",
   "image": "https://adj-acent.github.io/ClashOfCritterTreasureHuntSolver/icon.png",
-  "description": "Solveur gratuit pour la Chasse au trésor de Clash of Critters : la probabilité de chaque case cachée, la meilleure case à creuser et les pioches nécessaires pour terminer chaque niveau.",
-  "keywords": "Clash of Critters, Treasure Hunt, 营地寻宝, 營地尋寶, Chiến Thú Hỗn Chiến, treasure hunt solver, probability, heatmap",
+  "description": "Solveur gratuit pour Operation Pawprints et la Chasse au trésor de Clash of Critters : la probabilité de chaque case cachée, la meilleure case à creuser et les pioches nécessaires pour terminer chaque niveau.",
+  "keywords": "Clash of Critters, Operation Pawprints, Treasure Hunt, 营地寻宝, 營地尋寶, Chiến Thú Hỗn Chiến, treasure hunt solver, probability, heatmap",
   "applicationCategory": "GameApplication",
   "operatingSystem": "Any (modern web browser)",
   "browserRequirements": "Requires JavaScript",
@@ -98,8 +98,8 @@
 <body>
 <header>
   <div class="head-main">
-    <h1 data-i18n="app.title">Solveur de probabilités pour la Chasse au trésor de Clash of Critters</h1>
-    <p data-i18n="app.subtitle">Carte thermique des probabilités pour l'événement « Chasse au trésor » de Clash of Critters. Définissez la taille de la grille ainsi que les trésors enterrés dans ce niveau, puis creusez. Chaque case cachée indique la probabilité de contenir un trésor.</p>
+    <h1 data-i18n="app.title">Operation Pawprints | Solveur de probabilités pour la Chasse au trésor de Clash of Critters</h1>
+    <p data-i18n="app.subtitle">Carte thermique des probabilités pour les événements « Operation Pawprints » et « Chasse au trésor » de Clash of Critters. Définissez la taille de la grille ainsi que les trésors enterrés dans ce niveau, puis creusez. Chaque case cachée indique la probabilité de contenir un trésor.</p>
   </div>
   <!-- Real links, one per locale URL, not a control that swaps text in place: the URL and the
        language must never disagree. This is also how the per-locale pages get crawled and how
@@ -133,6 +133,15 @@
   <div class="panel controls">
     <section>
       <h2 data-i18n="setup.heading">Configuration du niveau</h2>
+      <!-- Which event the page solves. Elements tagged data-mode show in that event only (setMode()). -->
+      <div class="row" style="margin-bottom:8px">
+        <label><span data-i18n="event.label">Événement</span>
+          <select id="modeSelect">
+            <option value="paw" data-i18n="event.pawprints">Operation Pawprints</option>
+            <option value="hunt" data-i18n="notice.patchHeading">Chasse au trésor</option>
+          </select>
+        </label>
+      </div>
       <div class="row">
         <label><span data-i18n="setup.preset">Préréglage</span>
           <select id="stageSelect">
@@ -150,7 +159,8 @@
       <div id="stageInfo" class="hint"></div>
       <!-- Reopens the patch notice. It sits here, not in the footer, because this is
            where someone meets the set picker and might send a screenshot of a set. -->
-      <button id="presetsLink" type="button" class="linkish" data-i18n="notice.why">Pourquoi un niveau a-t-il plusieurs ensembles ?</button>
+      <button id="presetsLink" type="button" class="linkish" data-mode="hunt" hidden="" data-i18n="notice.why">Pourquoi un niveau a-t-il plusieurs ensembles ?</button>
+      <button id="pawShareLink" type="button" class="linkish" data-mode="paw" data-i18n="paw.share">Signaler un préréglage erroné</button>
       <div class="row" style="margin-top:8px">
         <label><span data-i18n="setup.gridSize">Taille de la grille</span> <input id="gridSize" type="number" min="2" max="12" value="5"> × <span id="gridSizeEcho">5</span></label>
       </div>
@@ -196,6 +206,10 @@
     <label class="dp-toggle" style="display:flex;align-items:center;gap:6px;margin:6px 0;font-size:13px;cursor:pointer" title="Calculez des probabilités exactes avec un solveur de programmation dynamique au lieu d'un échantillonnage Monte-Carlo. Généralement aussi rapide ou plus, mais sur les niveaux les plus denses cela peut prendre ~0,5–0,7 s et (contrairement à l'échantillonnage) n'est pas limité dans le temps. Désactivez-le sur les appareils peu puissants." data-i18n-title="dp.title">
       <input type="checkbox" id="dpToggle"> <span data-i18n="dp.label">Probabilités exactes (programmation dynamique)</span> <span class="hint" style="display:inline;margin:0" data-i18n="dp.sub">non estimées par échantillonnage</span>
     </label>
+    <div id="pawTools" class="row" data-mode="paw">
+      <button id="editShape" type="button" data-i18n="paw.editShape">Modifier la forme de la grille</button>
+      <button id="openAll" type="button" hidden="" data-i18n="paw.openAll">Rendre toutes les cases creusables</button>
+    </div>
     <div id="grid"></div>
     <div class="legend">
       <div class="legend-scale"><span>0%</span><div class="bar"></div><span>100%</span></div>
@@ -204,10 +218,12 @@
         <span><span style="display:inline-block;width:11px;height:11px;background:repeating-linear-gradient(45deg,var(--item) 0 3px,#9b7b29 3px 6px);border-radius:2px;vertical-align:middle"></span> <span data-i18n="legend.located">⛏ trésor localisé (enterré)</span></span>
         <span><span style="display:inline-block;width:11px;height:11px;background:var(--item);border-radius:2px;vertical-align:middle"></span> <span data-i18n="legend.dugOut">✓ déterré</span></span>
         <span data-i18n="legend.best">★ meilleure case à creuser</span>
+        <span data-mode="paw" data-i18n="paw.mark">◎ Marquée par le Détecteur</span>
       </div>
     </div>
     <div class="hint" data-i18n-html="board.hint">Cliquez sur une case cachée, puis choisissez <b>Vide</b> ou quel trésor vous avez trouvé. Indiquez ensuite l'emplacement qui correspond à la direction dans laquelle il se trouve. Les trésors localisés doivent encore être déterrés. Cliquez sur une case pour la marquer comme ✓ déterrée. L'étoile ★ indique la ou les cases inconnues ayant la plus forte probabilité à creuser ensuite.</div>
     <div class="hint" data-i18n-html="board.hintShortcut">Raccourci : <b>Maj + clic</b> sur une case cachée la marque comme vide. Sur écran tactile, <b>appuyez longuement</b> sur la case.</div>
+    <div class="hint" data-mode="paw" data-i18n-html="paw.hint">Lorsque le Détecteur marque des cases dans le jeu, cliquez ici sur chacune d'elles et choisissez <b>Marquée par le Détecteur</b>. Ces cases contiennent forcément un trésor, et les autres probabilités sont mises à jour en conséquence.</div>
   </div>
 </div>
 
@@ -259,6 +275,19 @@
   <p data-i18n="notice.sets">Chaque niveau puise ses trésors dans l'un de plusieurs ensembles de difficulté comparable. Le préréglage remplit la taille de la grille, les pioches par case et les ensembles que ce niveau peut tirer. Lorsqu'il y en a plusieurs, choisissez celui qui correspond à ce que le jeu affiche.</p>
   <div class="notice-actions">
     <button id="noticeClose" type="button" class="primary" data-i18n="notice.gotIt">J'ai compris</button>
+  </div>
+</dialog>
+
+<!-- Operation Pawprints notice. Its presets are unconfirmed, so this says where they come from and
+     asks for corrections. Opens once per browser, then from the "Report a wrong preset" link. -->
+<dialog id="pawDialog" class="credits-dialog notice-dialog" aria-labelledby="pawTitle">
+  <h2 id="pawTitle" data-i18n="event.pawprints">Operation Pawprints</h2>
+  <p data-i18n="paw.intro">Cet événement a remplacé la Chasse au trésor, le solveur s'ouvre donc désormais dans ce mode. La Chasse au trésor reste disponible sous « Événement » dans le panneau de configuration.</p>
+  <p data-i18n="paw.setup">Les préréglages des niveaux 1 à 17 proviennent du projet pawprints-solver d'easterngd. Nous ne les avons pas vérifiés, certains peuvent donc être erronés. Avant de creuser, comparez la grille, les trésors et les pioches par case avec le jeu. Si la grille est différente, corrigez-la avec « Modifier la forme de la grille ».</p>
+  <p data-i18n="paw.request">Si vous trouvez une erreur ou atteignez un niveau sans préréglage, veuillez publier une capture sur Discord. Faites-y figurer le numéro du niveau, la grille entière, la liste des trésors et les pioches par case.</p>
+  <div class="notice-actions">
+    <a href="https://discord.com/channels/1343763804349267989/1517044316177039502" target="_blank" rel="noopener" data-i18n="notice.discord">Publier une capture sur Discord</a>
+    <button id="pawClose" type="button" class="primary" data-i18n="notice.gotIt">J'ai compris</button>
   </div>
 </dialog>
 

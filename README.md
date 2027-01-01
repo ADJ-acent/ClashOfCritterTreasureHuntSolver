@@ -2,6 +2,11 @@
 
 A single-page web app that helps you play the **Treasure Hunt** event efficiently. It treats each stage like a Battleship board: you know exactly which rectangular treasures are buried, and the app shows the **probability that each still-hidden tile covers a treasure** so you can dig the best tiles first.
 
+It covers two events, chosen with the **Event** dropdown:
+
+- **Operation Pawprints** (the default): boards with an irregular shape, plus the Detector. Stages 1 to 17 have presets, but they are **unconfirmed**: compare each one with the game, and report mistakes on Discord. Stages 18 to 24 have to be entered by hand.
+- **Treasure Hunt**: square boards, with presets for all 24 stages.
+
 **▶ Live app:** https://adj-acent.github.io/ClashOfCritterTreasureHuntSolver/
 
 ## What it does
@@ -22,6 +27,14 @@ A single-page web app that helps you play the **Treasure Hunt** event efficientl
    - **A treasure**: choose its size, then pick the placement that matches the direction it ran. Each option shows a little diagram of where the treasure sits on the board. On desktop, hover to preview and click to place; on touch, tap to preview then tap **Place it**. The clicked tile is marked **dug** (✓) and the rest of the footprint is shown **located but buried** (⛏, hatched). You still have to dig those out to collect it.
 3. The heatmap recalculates after every dig. The **★** marks the best unknown tile(s) to dig next. Dig unknown tiles to locate treasures (and trigger bombs); dig out the located treasures last. Click a buried tile to mark it ✓ dug as you uncover it.
 4. Click **Estimate picks to finish** any time to see the expected remaining cost.
+
+### Operation Pawprints
+
+1. Pick your stage and compare it with the game.
+2. If the board is wrong or the stage has no preset, click **Edit board shape**, click tiles to add or remove them, then click **Done**. Correct the treasures and the pickaxes per tile in the setup panel.
+3. Dig as above. When the Detector marks tiles in the game, click each one and choose **Marked by the Detector**. Those tiles become certain, and every other probability updates to match.
+
+The app does not yet advise on *when* to use the Detector, and the pick-cost estimate does not assume future uses.
 
 ## How the math works
 
@@ -63,6 +76,10 @@ gh pr merge --squash --delete-branch
 ```
 
 GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs `npm test` on every PR and on pushes to `main`.
+
+## Credits
+
+The Operation Pawprints stage data comes from [easterngd/pawprints-solver](https://github.com/easterngd/pawprints-solver), a fork of this project under the same license.
 
 ## License
 

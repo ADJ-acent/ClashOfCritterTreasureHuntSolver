@@ -9,8 +9,8 @@
 
 <!-- The JS rewrites document.title from the app.pageTitle i18n string on load; this static title is the
      no-JS / first-paint fallback and is kept in sync with the English app.pageTitle. -->
-<title>Clash of Critters Treasure Hunt Probability Solver</title>
-<meta name="description" content="Free Clash of Critters Treasure Hunt solver: see each hidden tile's odds of covering a treasure, find the best tile to dig, and estimate the picks needed to finish every stage." />
+<title>Clash of Critters Operation Pawprints &amp; Treasure Hunt Solver</title>
+<meta name="description" content="Free Clash of Critters solver for Operation Pawprints and Treasure Hunt: see each tile's odds of hiding treasure, the best tile to dig and the pickaxes needed." />
 <link rel="canonical" href="https://adj-acent.github.io/ClashOfCritterTreasureHuntSolver/" />
 <meta name="robots" content="index, follow" />
 
@@ -40,9 +40,9 @@
 
 <!-- Open Graph (link previews on Discord, Reddit, forums, etc.) -->
 <meta property="og:type" content="website" />
-<meta property="og:site_name" content="Clash of Critters Treasure Hunt Solver" />
-<meta property="og:title" content="Clash of Critters Treasure Hunt Probability Solver" />
-<meta property="og:description" content="See each hidden tile's odds of covering a treasure, find the best tile to dig, and estimate the picks needed to finish every stage." />
+<meta property="og:site_name" content="Clash of Critters Operation Pawprints &amp; Treasure Hunt Solver" />
+<meta property="og:title" content="Clash of Critters Operation Pawprints &amp; Treasure Hunt Solver" />
+<meta property="og:description" content="Free Clash of Critters solver for Operation Pawprints and Treasure Hunt: see each tile's odds of hiding treasure, the best tile to dig and the pickaxes needed." />
 <meta property="og:url" content="https://adj-acent.github.io/ClashOfCritterTreasureHuntSolver/" />
 <meta property="og:image" content="https://adj-acent.github.io/ClashOfCritterTreasureHuntSolver/icon.png" />
 <meta property="og:image:width" content="512" />
@@ -50,8 +50,8 @@
 
 <!-- Twitter / X card -->
 <meta name="twitter:card" content="summary" />
-<meta name="twitter:title" content="Clash of Critters Treasure Hunt Probability Solver" />
-<meta name="twitter:description" content="See each hidden tile's odds of covering a treasure, find the best tile to dig, and estimate the picks needed to finish every stage." />
+<meta name="twitter:title" content="Clash of Critters Operation Pawprints &amp; Treasure Hunt Solver" />
+<meta name="twitter:description" content="Free Clash of Critters solver for Operation Pawprints and Treasure Hunt: see each tile's odds of hiding treasure, the best tile to dig and the pickaxes needed." />
 <meta name="twitter:image" content="https://adj-acent.github.io/ClashOfCritterTreasureHuntSolver/icon.png" />
 
 <!-- Structured data: tells Google this is a free browser-based tool -->
@@ -59,11 +59,11 @@
 {
   "@context": "https://schema.org",
   "@type": "WebApplication",
-  "name": "Clash of Critters Treasure Hunt Solver",
+  "name": "Clash of Critters Operation Pawprints & Treasure Hunt Solver",
   "url": "https://adj-acent.github.io/ClashOfCritterTreasureHuntSolver/",
   "image": "https://adj-acent.github.io/ClashOfCritterTreasureHuntSolver/icon.png",
-  "description": "Free Clash of Critters Treasure Hunt solver: see each hidden tile's odds of covering a treasure, find the best tile to dig, and estimate the picks needed to finish every stage.",
-  "keywords": "Clash of Critters, Treasure Hunt, 营地寻宝, 營地尋寶, Chiến Thú Hỗn Chiến, treasure hunt solver, probability, heatmap",
+  "description": "Free Clash of Critters solver for Operation Pawprints and Treasure Hunt: see each tile's odds of hiding treasure, the best tile to dig and the pickaxes needed.",
+  "keywords": "Clash of Critters, Operation Pawprints, Treasure Hunt, 营地寻宝, 營地尋寶, Chiến Thú Hỗn Chiến, treasure hunt solver, probability, heatmap",
   "applicationCategory": "GameApplication",
   "operatingSystem": "Any (modern web browser)",
   "browserRequirements": "Requires JavaScript",
@@ -84,8 +84,8 @@
 <body>
 <header>
   <div class="head-main">
-    <h1 data-i18n="app.title">Clash of Critters Treasure Hunt Probability Solver</h1>
-    <p data-i18n="app.subtitle">A probability heatmap for the Clash of Critters Treasure Hunt event. Set the grid size and the treasures hidden in this stage, then dig. Each hidden tile shows the chance it covers a treasure.</p>
+    <h1 data-i18n="app.title">Clash of Critters Operation Pawprints &amp; Treasure Hunt Solver</h1>
+    <p data-i18n="app.subtitle">A probability heatmap for the Clash of Critters events Operation Pawprints and Treasure Hunt. Set the grid size and the treasures hidden in this stage, then dig. Each hidden tile shows the chance it covers a treasure.</p>
   </div>
   <!-- Real links, one per locale URL, not a control that swaps text in place: the URL and the
        language must never disagree. This is also how the per-locale pages get crawled and how
@@ -119,6 +119,15 @@
   <div class="panel controls">
     <section>
       <h2 data-i18n="setup.heading">Stage setup</h2>
+      <!-- Which event the page solves. Elements tagged data-mode show in that event only (setMode()). -->
+      <div class="row" style="margin-bottom:8px">
+        <label><span data-i18n="event.label">Event</span>
+          <select id="modeSelect">
+            <option value="paw" data-i18n="event.pawprints">Operation Pawprints</option>
+            <option value="hunt" data-i18n="notice.patchHeading">Treasure Hunt</option>
+          </select>
+        </label>
+      </div>
       <div class="row">
         <label><span data-i18n="setup.preset">Preset</span>
           <select id="stageSelect">
@@ -136,7 +145,8 @@
       <div id="stageInfo" class="hint"></div>
       <!-- Reopens the patch notice. It sits here, not in the footer, because this is
            where someone meets the set picker and might send a screenshot of a set. -->
-      <button id="presetsLink" type="button" class="linkish" data-i18n="notice.why">Why can a stage have several sets?</button>
+      <button id="presetsLink" type="button" class="linkish" data-mode="hunt" hidden data-i18n="notice.why">Why can a stage have several sets?</button>
+      <button id="pawShareLink" type="button" class="linkish" data-mode="paw" data-i18n="paw.share">Report a wrong preset</button>
       <div class="row" style="margin-top:8px">
         <label><span data-i18n="setup.gridSize">Grid size</span> <input id="gridSize" type="number" min="2" max="12" value="5" /> × <span id="gridSizeEcho">5</span></label>
       </div>
@@ -182,6 +192,10 @@
     <label class="dp-toggle" style="display:flex;align-items:center;gap:6px;margin:6px 0;font-size:13px;cursor:pointer" title="Compute exact probabilities with a dynamic-programming solver instead of Monte-Carlo sampling. Usually as fast or faster, but on the densest stages it can take ~0.5–0.7s and (unlike sampling) isn't time-capped. Turn it off on low-end devices." data-i18n-title="dp.title">
       <input type="checkbox" id="dpToggle" /> <span data-i18n="dp.label">Exact probabilities (DP)</span> <span class="hint" style="display:inline;margin:0" data-i18n="dp.sub">exact, not sampled</span>
     </label>
+    <div id="pawTools" class="row" data-mode="paw">
+      <button id="editShape" type="button" data-i18n="paw.editShape">Edit board shape</button>
+      <button id="openAll" type="button" hidden data-i18n="paw.openAll">Make all tiles diggable</button>
+    </div>
     <div id="grid"></div>
     <div class="legend">
       <div class="legend-scale"><span>0%</span><div class="bar"></div><span>100%</span></div>
@@ -190,10 +204,12 @@
         <span><span style="display:inline-block;width:11px;height:11px;background:repeating-linear-gradient(45deg,var(--item) 0 3px,#9b7b29 3px 6px);border-radius:2px;vertical-align:middle"></span> <span data-i18n="legend.located">⛏ located (buried)</span></span>
         <span><span style="display:inline-block;width:11px;height:11px;background:var(--item);border-radius:2px;vertical-align:middle"></span> <span data-i18n="legend.dugOut">✓ dug out</span></span>
         <span data-i18n="legend.best">★ best tile to dig</span>
+        <span data-mode="paw" data-i18n="paw.mark">◎ Marked by the Detector</span>
       </div>
     </div>
     <div class="hint" data-i18n-html="board.hint">Click a hidden tile → choose <b>Empty</b> or which treasure you hit, then pick the placement that matches the direction it ran. Located treasures still need digging out. Click one to mark it ✓ dug. The ★ marks the highest-probability unknown tile(s) to dig next.</div>
     <div class="hint" data-i18n-html="board.hintShortcut">Shortcut: <b>Shift-click</b> a hidden tile to mark it empty. On a touchscreen, <b>press and hold</b> it.</div>
+    <div class="hint" data-mode="paw" data-i18n-html="paw.hint">When the Detector marks tiles in the game, click each one here and choose <b>Marked by the Detector</b>. Those tiles are certain to hold treasure, and the other chances update to match.</div>
   </div>
 </div>
 
@@ -245,6 +261,19 @@
   <p data-i18n="notice.sets">Each stage draws its treasures from one of a few sets of similar difficulty. The preset fills in the grid size, the pickaxes per tile, and the sets that stage can roll. Where there is more than one, pick the set that matches what the game shows you.</p>
   <div class="notice-actions">
     <button id="noticeClose" type="button" class="primary" data-i18n="notice.gotIt">Got it</button>
+  </div>
+</dialog>
+
+<!-- Operation Pawprints notice. Its presets are unconfirmed, so this says where they come from and
+     asks for corrections. Opens once per browser, then from the "Report a wrong preset" link. -->
+<dialog id="pawDialog" class="credits-dialog notice-dialog" aria-labelledby="pawTitle">
+  <h2 id="pawTitle" data-i18n="event.pawprints">Operation Pawprints</h2>
+  <p data-i18n="paw.intro">This event has replaced Treasure Hunt, so the solver now opens in this mode. Treasure Hunt is still available under “Event” in the setup panel.</p>
+  <p data-i18n="paw.setup">The presets for stages 1 to 17 come from easterngd's pawprints-solver. We haven't confirmed them, so some may be wrong. Before you dig, compare the board, the treasures and the pickaxes per tile with the game. If the board is different, use “Edit board shape” to correct it.</p>
+  <p data-i18n="paw.request">If you find a mistake, or reach a stage that has no preset, please post a screenshot on Discord. Show the stage number, the whole board, the list of treasures and the pickaxes per tile.</p>
+  <div class="notice-actions">
+    <a href="https://discord.com/channels/1343763804349267989/1517044316177039502" target="_blank" rel="noopener" data-i18n="notice.discord">Post a screenshot on Discord</a>
+    <button id="pawClose" type="button" class="primary" data-i18n="notice.gotIt">Got it</button>
   </div>
 </dialog>
 

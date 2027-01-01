@@ -34,7 +34,7 @@ const BASE = "https://adj-acent.github.io/ClashOfCritterTreasureHuntSolver/";
 
 // Bump when the pages meaningfully change. NOT a live date: the CI staleness check diffs
 // this script's output, and a today() here would make every build dirty by the next day.
-const LASTMOD = "2026-07-13";
+const LASTMOD = "2027-01-01";
 
 // og:locale wants a territory. It is a weak signal and these are just the plausible
 // majority market for each language; nothing else depends on them.
