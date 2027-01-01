@@ -819,7 +819,7 @@ function solve() {
     const dp = dpSolve(N, blocked, groups, marks);   // groups are {w,h,rem}
     if (dp) {                                  // null => over state budget; fall back
       for (let i = 0; i < M; i++) cover[i] = dp.cover[i];
-      return { cover, total: dp.total, mode: "dp", hidden, blocked, ok: dp.total > 0, layouts: dp.layouts };
+      return { cover, total: dp.total, mode: "dp", hidden, blocked, ok: dp.total > 0, layouts: dp.layouts, fixed: dp.fixed };
     }
   }
 
@@ -1020,6 +1020,7 @@ function dpSolve(N, blocked, types, marks = []) {
       }
     }
   }
+  const spots = new Map();   // placement -> how many layouts have a treasure exactly there
   let cur = new Map();   // rowKey -> { P, counts, F }
   cur.set(encP(new Int32Array(N)) * countMax + encCounts(full), { P: new Int32Array(N), counts: full.slice(), F: 1 });
   for (let r = 0; r < N; r++) {
@@ -1034,11 +1035,19 @@ function dpSolve(N, blocked, types, marks = []) {
         let e = nxt.get(fkey);
         if (!e) { e = { P: Int32Array.from(exitP), counts: Int32Array.from(exitCounts), F: 0 }; nxt.set(fkey, e); }
         e.F += Fs;
-        if (B > 0) { const w = Fs * B; for (const cc of occList) cover[r * N + cc] += w; }
+        if (B > 0) {
+          const w = Fs * B;
+          for (const cc of occList) cover[r * N + cc] += w;
+          for (const [at, pw, ph] of placed) { const k = (at * 16 + pw) * 16 + ph; spots.set(k, (spots.get(k) || 0) + w); }
+        }
       });
     }
     cur = nxt;
   }
+
+  // Treasures in the same place in every layout: nothing is left to learn by digging them.
+  const fixed = [];
+  for (const [k, w] of spots) if (w >= total * (1 - 1e-9)) fixed.push([k >> 8, (k >> 4) & 15, k & 15]);
 
   // List every layout, each as [top-left cell, w, h] per treasure. Only follows fills that the
   // memo says can be completed, so it never hits a dead end. The caller checks `total` first.
@@ -1053,7 +1062,7 @@ function dpSolve(N, blocked, types, marks = []) {
     })(0, new Int32Array(N), full.slice());
     return out;
   }
-  return { cover, total, layouts };
+  return { cover, total, layouts, fixed };
 }
 
 /* ============================================================
@@ -1340,12 +1349,42 @@ function estimateSolve() {
    chances come from the full list of layouts, narrowed after each dig. It has to be the full
    list: with a random sample of them the simulated player soon has only the true layout left
    and finds everything by magic, which hides most of what a Detector is worth. Boards with
-   more than DET_MAX_LAYOUTS get no number until a few more digs narrow them down.
+   more than DET_MAX_LAYOUTS use DET_OPENINGS if they are an unedited preset, and otherwise get
+   no number until a few more digs narrow them down.
    Located treasures are dug out before a use, so no mark is wasted on them.
    ============================================================ */
 const DET_MAX_LAYOUTS = 120000, DET_GAMES = 1000, DET_TIME_MS = 2000, DET_SLICE_MS = 12;
 const DET_MIN_SAVE = 0.5;     // digs. Below this, keep the charge for another board
 const DET_WAIT_MARGIN = 0.1;  // digs. Waiting longer must gain more than the noise
+
+// Digs saved on the presets that start above DET_MAX_LAYOUTS, by how many treasures are found
+// before the Detector is used. "stage/set index", from scripts/detector-openings.js: run it
+// again when one of these presets changes, or a new one is this big.
+const DET_OPENINGS = {
+  "5/0": [1.58, 2.06, 3.39, 4.52, 2.95],
+  "8/0": [1.49, 2.09, 3.38, 4.38, 2.92],
+  "9/0": [1.25, 2.53, 4.16, 4.83, 2.66],
+  "10/0": [1.25, 1.47, 2.08, 3.63, 2.57],
+  "11/1": [0.66, 0.83, 1.15, 1.61, 1.13],
+  "12/0": [1, 1.24, 1.83, 2.93, 3.71, 2.5],
+  "16/0": [0.69, 1.26, 2.36, 3.17, 1.83],
+  "17/0": [0.94, 1.12, 1.65, 2.57, 3.41, 2.31],
+};
+
+function detectorChoice(save) {
+  const top = Math.max(...save), k = save.findIndex(v => v >= top - DET_WAIT_MARGIN);   // near ties: the earliest
+  return { kind: save[k] < DET_MIN_SAVE ? "keep" : k ? "wait" : "now", k, save };
+}
+
+// The advice for a board that is still too big, from its opening figures. Only until the
+// planned moment: by then the board is normally small enough to work out properly.
+function openingAdvice() {
+  const save = DET_OPENINGS[$("#stageSelect").value + "/" + currentSet];
+  if (!save || state.cells.some(c => c.mark)) return null;
+  const found = state.pieces.reduce((a, p) => a + p.count - remainingOf(p), 0), r = detectorChoice(save);
+  if (r.kind !== "wait" || found >= r.k) return found ? null : r;
+  return { ...r, left: r.k - found, started: state.cells.some(c => c.status === "empty" || c.status === "item") };
+}
 
 // { step(ms), result() } for a board's layouts, as listed by dpSolve().layouts().
 function detectorSim(N, layouts, marks) {
@@ -1430,9 +1469,7 @@ function detectorSim(N, layouts, marks) {
       return games >= DET_GAMES;
     },
     result() {
-      const save = Array.from(saved, v => v / games);
-      const top = Math.max(...save), k = save.findIndex(v => v >= top - DET_WAIT_MARGIN);   // near ties: the earliest
-      return { kind: save[k] < DET_MIN_SAVE ? "keep" : k ? "wait" : "now", k, save, games };
+      return { ...detectorChoice(Array.from(saved, v => v / games)), games };
     },
   };
 }
@@ -1447,25 +1484,35 @@ function scheduleDetectorAdvice(res) {
   const show = (kind, text) => { out.dataset.kind = kind; out.textContent = text; };
   show("", "");
   if (mode !== "paw" || shapeEdit || !res.layouts || !res.ok) return;
+  // Treasures whose exact spot is certain count as found. The advice is to dig them out first.
+  const fixed = res.fixed || [], sure = tilesOf(fixed, state.N);
+  if (fixed.length === state.pieces.reduce((a, p) => a + remainingOf(p), 0)) return;      // nothing left to look for
   show("checking", t("det.checking"));
-  const marks = markedCells(), pick = Math.max(1, +$("#pickPerTile").value || 1);
-  const buried = state.cells.some(c => c.status === "item" && !c.dug);
-  let sim = null, spent = 0;
-  const tick = () => {
-    if (res.total > DET_MAX_LAYOUTS) { show("wait", t("det.tooMany")); return; }
-    if (!sim) sim = detectorSim(state.N, res.layouts(), marks);
-    const t0 = performance.now(), done = sim.step(DET_SLICE_MS);
-    spent += performance.now() - t0;
-    if (!done && spent < DET_TIME_MS) { detTimer = setTimeout(tick, 0); return; }
-    const r = sim.result();
+  const marks = markedCells().filter(i => !sure.has(i)), pick = Math.max(1, +$("#pickPerTile").value || 1);
+  const buried = fixed.length > 0 || state.cells.some(c => c.status === "item" && !c.dug);
+  const isFixed = s => fixed.some(f => f.every((v, i) => v === s[i]));
+  const tell = r => {
     const say = (key, k) => {
       const d = Math.max(0, r.save[k]);
-      return t("det." + key, { n: k, digs: d.toLocaleString(LANG, { minimumFractionDigits: 1, maximumFractionDigits: 1 }), picks: nfmt(Math.round(d * pick)) });
+      return t("det." + key, { n: r.left || k, digs: d.toLocaleString(LANG, { minimumFractionDigits: 1, maximumFractionDigits: 1 }), picks: nfmt(Math.round(d * pick)) });
     };
     // "wait" also gives the saving for a use now, for players with charges to spare.
     show(r.kind, say(r.kind, r.k)
-      + (r.kind === "wait" ? " " + say("waitNow", 0) : "")
+      + (r.kind === "wait" && !r.started ? " " + say("waitNow", 0) : "")
       + (r.kind === "now" && buried ? " " + t("det.digFirst") : ""));
+  };
+  let sim = null, spent = 0;
+  const tick = () => {
+    if (res.total > DET_MAX_LAYOUTS) {
+      const r = openingAdvice();
+      if (r) tell(r); else show("wait", t("det.tooMany"));
+      return;
+    }
+    if (!sim) sim = detectorSim(state.N, res.layouts().map(l => (fixed.length ? l.filter(s => !isFixed(s)) : l)), marks);
+    const t0 = performance.now(), done = sim.step(DET_SLICE_MS);
+    spent += performance.now() - t0;
+    if (!done && spent < DET_TIME_MS) { detTimer = setTimeout(tick, 0); return; }
+    tell(sim.result());
   };
   detTimer = setTimeout(tick, 200);
 }
@@ -1496,6 +1543,13 @@ function runEstimate() {
 /* ---------- Render heatmap ---------- */
 let lastResult = null;
 
+// The tiles under a list of [top-left cell, w, h] placements.
+function tilesOf(spots, N) {
+  const out = new Set();
+  for (const [at, w, h] of spots) for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) out.add(at + r * N + c);
+  return out;
+}
+
 function recompute() {
   // While the shape is being edited there is nothing worth solving: tiles are on or off.
   const res = shapeEdit ? { cover: [], total: 0, ok: true, mode: "shape" } : solve();
@@ -1507,11 +1561,15 @@ function recompute() {
   // are already revealed, so they're excluded). Ties (common, esp. by symmetry)
   // are all highlighted. BEST_EPS folds exact-fraction ties together while
   // staying tight enough that Monte-Carlo noise doesn't over-highlight.
+  // Treasures whose exact spot is already certain are left out while there is anything else
+  // to find: they have to be dug sooner or later, but digging them tells you nothing new.
   const BEST_EPS = 1e-6;
   let maxP = 0;
+  const sure = tilesOf(res.fixed || [], N);
+  if ((res.fixed || []).length === state.pieces.reduce((a, p) => a + remainingOf(p), 0)) sure.clear();
   if (res.total > 0) {
     for (let i = 0; i < N * N; i++) {
-      if (state.cells[i].status !== "hidden") continue;
+      if (state.cells[i].status !== "hidden" || sure.has(i)) continue;
       const p = res.cover[i] / res.total;
       if (isFinite(p) && p > maxP) maxP = p;
     }
@@ -1554,7 +1612,7 @@ function recompute() {
       el.style.background = heat(p);
       el.style.color = inkFor(p);
       el.innerHTML = (p * 100).toFixed(p >= 0.995 ? 0 : (p < 0.1 ? 1 : 0)) + "%";
-      if (maxP > 0 && p >= maxP - BEST_EPS) {
+      if (maxP > 0 && p >= maxP - BEST_EPS && !sure.has(i)) {
         el.classList.add("best");
         el.insertAdjacentHTML("beforeend", '<span class="star">★</span>');
       }

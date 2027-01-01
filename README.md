@@ -4,7 +4,7 @@ A single-page web app that helps you play the **Treasure Hunt** event efficientl
 
 It covers two events, chosen with the **Event** dropdown:
 
-- **Operation Pawprints** (the default): boards with an irregular shape, plus the Detector. Stages 1 to 17 have presets, but they are **unconfirmed**: compare each one with the game, and report mistakes on Discord. Stages 18 to 24 have to be entered by hand.
+- **Operation Pawprints** (the default): boards with an irregular shape, plus the Detector. Stages 1 to 17 have presets, most of them checked against the live game by the project they come from (1 and 5 are from test server videos): compare each one with the game, and report mistakes on Discord. Stages 18 to 24 have to be entered by hand.
 - **Treasure Hunt**: square boards, with presets for all 24 stages.
 
 **▶ Live app:** https://adj-acent.github.io/ClashOfCritterTreasureHuntSolver/
