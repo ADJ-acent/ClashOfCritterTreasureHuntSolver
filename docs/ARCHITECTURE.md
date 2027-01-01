@@ -54,6 +54,8 @@ The bomb toggle is hidden and ignored in this mode (`bombEnabled()`), because we
 
 `#detectorOut[data-kind]` sets the box's colour and icon: `now` green, `wait` amber (also used for too many layouts), `keep` red.
 
+The `wait` text also gives the saving for using it now, for players with charges to spare.
+
 It considers one use at a time and does not track charges, so "keep" means the saving here is under `DET_MIN_SAVE` digs, not that a specific later stage was compared. The line shows the saving in pickaxes so the player can weigh that.
 
 The pick-cost estimate assumes no further uses. "Operation Pawprints" and "Detector" have **not** been checked against the non-English clients: the event name is left in English everywhere, and "Detector" is a plain translation (see the glossary below).
@@ -175,6 +177,7 @@ A stage can still carry `partial: true` if a future patch adds a set nobody has 
 - `renderSetPicker(s)` fills `#setSelect` and shows `#setRow` only when `s.sets.length > 1`. Options are labelled by dimensions (`dimsLabel(setDims(set))`, e.g. `1×2 (×2), 2×2 (×2), 2×4`) because **treasure names are never displayed**; the no-duplicates property is what makes those labels unambiguous.
   - *Gotcha, and it shipped broken once:* it hides via the `hidden` attribute, and the UA stylesheet's `[hidden] { display: none }` loses to **any** author `display` rule (author origin beats UA regardless of specificity). `#setRow` is a `.row`, which is `display: flex`, so the picker rendered as an empty box on every single-set stage. `styles.css` now forces `[hidden] { display: none !important }`. No DOM test can catch this class of bug, because `boot()` strips the stylesheet before jsdom sees it, so the guard is a test that asserts on `styles.css` as text.
 - `currentSet` tracks which set is loaded, and `currentStage()` reads the stage back off the dropdown.
+- Picking "(custom)" in the dropdown calls `startCustom()`: no treasures, no digs, every tile diggable, and in Pawprints mode "Edit board shape" is highlighted (`.nudge`) until it is used. Correcting a preset by hand also switches to custom, but keeps the board.
 - Editing pieces/grid by hand calls `markCustom()`, which drops the dropdown to "(custom)" **and** hides the picker: hand-edited pieces are no stage's set, so there is nothing left to pick between.
 
 `HIDDEN_STAGES` holds stages loadable by `loadStage()` but **not** rendered into the dropdown (`ALL_STAGES = STAGES.concat(HIDDEN_STAGES)`), keyed by negative `n`. Only two remain: `-1`, the empty board for the "nothing left to find" and no-treasures paths, and `-2`, a single 1×2 for the all-dug-out path. The `-101..-124` pre-patch lists are gone, folded into each stage's `sets[0]`, so the treasure data has one home; `FIX` in the test file now points at real stages.

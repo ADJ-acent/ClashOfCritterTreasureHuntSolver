@@ -436,6 +436,16 @@ function loadStageCustom(s) {
   newGame(s.mask);
 }
 
+// "(custom)" picked from the dropdown: an empty board with every tile diggable and no
+// treasures. In Pawprints mode the shape comes next, so its button is highlighted until used.
+function startCustom() {
+  state.pieces = [];
+  state.cells = [];                     // or newGame() would keep the old stage's shape
+  markCustom();
+  newGame();
+  $("#editShape").classList.add("nudge");
+}
+
 /* ---------- Set chooser ---------- */
 // One block per distinct size, each sitting directly above its own label, rather than N
 // copies of a block over one combined dimension string: four 1×2 drawn four times is a wall
@@ -582,6 +592,7 @@ function setShapeEdit(on) {
   gridEl.classList.toggle("shaping", on);
   $("#editShape").textContent = t(on ? "paw.doneShape" : "paw.editShape");
   $("#editShape").classList.toggle("primary", on);
+  $("#editShape").classList.remove("nudge");
   $("#openAll").hidden = !on;
 }
 
@@ -1446,8 +1457,14 @@ function scheduleDetectorAdvice(res) {
     const t0 = performance.now(), done = sim.step(DET_SLICE_MS);
     spent += performance.now() - t0;
     if (!done && spent < DET_TIME_MS) { detTimer = setTimeout(tick, 0); return; }
-    const r = sim.result(), d = Math.max(0, r.save[r.k]);
-    show(r.kind, t("det." + r.kind, { n: r.k, digs: d.toLocaleString(LANG, { minimumFractionDigits: 1, maximumFractionDigits: 1 }), picks: nfmt(Math.round(d * pick)) })
+    const r = sim.result();
+    const say = (key, k) => {
+      const d = Math.max(0, r.save[k]);
+      return t("det." + key, { n: k, digs: d.toLocaleString(LANG, { minimumFractionDigits: 1, maximumFractionDigits: 1 }), picks: nfmt(Math.round(d * pick)) });
+    };
+    // "wait" also gives the saving for a use now, for players with charges to spare.
+    show(r.kind, say(r.kind, r.k)
+      + (r.kind === "wait" ? " " + say("waitNow", 0) : "")
       + (r.kind === "now" && buried ? " " + t("det.digFirst") : ""));
   };
   detTimer = setTimeout(tick, 200);
@@ -1919,7 +1936,7 @@ $("#editShape").onclick = () => { hidePop(); setShapeEdit(!shapeEdit); recompute
 $("#openAll").onclick = () => { state.cells = state.cells.map(c => (c.status === "blocked" ? hiddenCell() : c)); markCustom(); recompute(); };
 $("#stageSelect").onchange = e => {
   const v = e.target.value;
-  if (!v) { markCustom(); return; }                  // "(custom)" chosen explicitly: keep the board
+  if (!v) { hidePop(); startCustom(); return; }
   const s = stageList().find(x => String(x.n) === v);
   if (!s) return;
   // On mobile, opening the set dialog from inside this handler can leave the native
