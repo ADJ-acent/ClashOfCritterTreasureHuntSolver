@@ -192,6 +192,9 @@
   #grid.shaping .cell.empty, #grid.shaping .cell.item { cursor: default; }   /* dug tiles can't be toggled */
   #grid.shaping .cell.blocked:not(.empty):not(.item) { background: none; border: 2px dashed var(--line); cursor: pointer; }
   #pawTools { margin: 8px 0; }
+  #editShape.nudge { border-color: var(--accent); color: var(--accent); font-weight: 600; animation: nudge 1.4s ease-out 3; box-shadow: 0 0 0 3px rgba(255, 209, 71, .25); }
+  @keyframes nudge { from { box-shadow: 0 0 0 0 rgba(255, 209, 71, .8); } to { box-shadow: 0 0 0 12px rgba(255, 209, 71, 0); } }
+  @media (prefers-reduced-motion: reduce) { #editShape.nudge { animation: none; } }
   /* Detector advice: green = use it, amber = wait, red = keep it. The icon says the same thing
      without colour. min-height leaves room for two lines, so the board doesn't jump. */
   #detectorOut {

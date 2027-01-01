@@ -212,7 +212,7 @@ test("the notice asks for stages once per browser, and the link reopens it", () 
   const open = doc => doc.querySelector("#pawDialog").hasAttribute("open");
   const a = boot(storage);
   assert.ok(open(a.doc));
-  assert.match(a.doc.querySelector("#pawDialog").textContent, /haven't confirmed them[\s\S]*post a screenshot on Discord/);
+  assert.match(a.doc.querySelector("#pawDialog").textContent, /haven't checked them ourselves[\s\S]*Post a screenshot on Discord/);
   assert.match(a.doc.querySelector("#pawDialog a").href, /^https:\/\/discord\.com\//);
   click(a.window, a.doc.querySelector("#pawClose"));
   assert.ok(!open(a.doc));
@@ -297,7 +297,7 @@ const advice = async doc => {
   for (let k = 0; k < 200; k++) {
     await new Promise(r => setTimeout(r, 25));
     const s = doc.querySelector("#detectorOut").textContent;
-    if (s && !/checking/.test(s)) return s;
+    if (s && !/Checking/.test(s)) return s;
   }
   return doc.querySelector("#detectorOut").textContent;
 };
@@ -331,19 +331,43 @@ test("the board says whether the Detector is worth using", async () => {
   const { window, doc } = bootBlank();
   shape(window, doc, [0, 1, 2, 7]);
   add(window, doc, "1×2");                         // a third of a dig at stake: not worth a charge
-  assert.match(await advice(doc), /keep it for another stage.*0\.3 digs \(5 pickaxes\)/);
+  assert.match(await advice(doc), /Don't use the Detector here.*0\.3 digs \(5 pickaxes\)/);
   const kind = () => doc.querySelector("#detectorOut").dataset.kind;      // drives the colour
   assert.strictEqual(kind(), "keep");
   click(window, doc.querySelector("#editShape"));
   assert.strictEqual(doc.querySelector("#detectorOut").textContent, "", "no advice while the shape is edited");
   click(window, doc.querySelector("#openAll"));
   click(window, doc.querySelector("#editShape"));
-  assert.match(await advice(doc), /use it now/, "one 1×2 somewhere in 49 tiles");
+  assert.match(await advice(doc), /Use the Detector now/, "one 1×2 somewhere in 49 tiles");
   assert.strictEqual(kind(), "now");
   window.loadStage(12);
-  assert.match(await advice(doc), /Too many layouts/);
+  assert.match(await advice(doc), /Don't use the Detector yet/);
   assert.strictEqual(kind(), "wait");
+  window.loadStage(2);
+  assert.match(await advice(doc), /Find 1 more before you use the Detector\. .*\(\d+ pickaxes\)\. Using it now would save about 1\.\d \(\d+ pickaxes\)/);
   setMode(window, doc, "hunt");
   assert.ok(doc.querySelector("#detectorOut").hidden);
   assert.strictEqual(doc.querySelector("#detectorOut").textContent, "");
+});
+
+test("picking custom clears the board and treasures and points at the shape editor", () => {
+  const { window, doc } = boot(makeStorage({ "th.pawNotice": "1" }));
+  const pick = () => { const s = doc.querySelector("#stageSelect"); s.value = ""; s.dispatchEvent(new window.Event("change", { bubbles: true })); };
+  const edit = doc.querySelector("#editShape");
+  window.loadStage(4, 0);
+  click(window, cells(doc)[10], { shiftKey: true });
+  assert.strictEqual(window.eval("state.cells[10].status"), "empty");
+  pick();
+  assert.strictEqual(window.eval("state.pieces.length"), 0);
+  assert.ok(window.eval('state.cells.length === 49 && state.cells.every(c => c.status === "hidden")'));
+  assert.ok(edit.classList.contains("nudge"));
+  click(window, edit);
+  assert.ok(!edit.classList.contains("nudge"), "highlight goes once it is used");
+  click(window, edit);
+  pick();
+  window.loadStage(4, 0);
+  assert.ok(!edit.classList.contains("nudge"), "a preset has its shape already");
+  add(window, doc, "1×2");                         // correcting a preset keeps the board
+  assert.strictEqual(doc.querySelector("#stageSelect").value, "");
+  assert.ok(window.eval('state.cells.some(c => c.status === "blocked")'));
 });
