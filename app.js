@@ -20,6 +20,9 @@
                        Shift-click or long-press marks a hidden tile empty directly.
     10. WIRING + BOOT  event handlers, detect language, then load Stage 1.
 
+   Two events share all of this (see EVENT MODE). Operation Pawprints, the default,
+   adds cells that can't be dug ("blocked") and Detector marks on hidden cells.
+
    Core model: every cell is hidden / empty / item. A "found" treasure is fully
    located (you learn its footprint from one dig), so the solver only ever has
    to place the *remaining* pieces into the still-hidden cells with no overlap.
@@ -113,14 +116,99 @@ const HIDDEN_STAGES = [
   { n: -2, grid: 5, pick: 15, sets: [[["Syringe", 1]]] },      // one 1×2, for the all-dug-out path. Tests only
 ];
 const ALL_STAGES = STAGES.concat(HIDDEN_STAGES);   // dropdown shows STAGES; loadStage() accepts either
-const sizeOf = name => { const t = TREASURES.find(t => t[0] === name); return [t[1], t[2]]; };
+
+/* ---------- Operation Pawprints presets. ----------
+   UNCONFIRMED. Copied from https://github.com/easterngd/pawprints-solver (game.js), a fork of
+   this project under the same PolyForm Noncommercial license. That project checked most of
+   them on the live server; stages 1 and 5 come from test-server footage. We have confirmed
+   none ourselves, and #pawDialog says so and asks for corrections. Stages 18 to 24 exist, but
+   nobody has recorded them yet.
+
+   `mask` is the board, row by row: "#" can be dug, "." is not part of it. There are no
+   treasure names for this event, so sets give sizes directly ("1x3"). */
+const PAW_STAGES = [
+  { n: 1, grid: 7, pick: 15, mask: "....... ...#... ..###.. .#####. ..###.. ...#... .......", sets: [
+    [["1x2", 3]],
+  ] },
+  { n: 2, grid: 7, pick: 15, mask: "....... .#####. .#####. .##.##. .#####. .#####. .......", sets: [
+    [["1x2", 1], ["2x2", 2]],
+    [["1x3", 2], ["2x2", 1]],
+  ] },
+  { n: 3, grid: 7, pick: 15, mask: "....... ..##### ..##### ####### #####.. #####.. .......", sets: [
+    [["1x3", 3], ["2x3", 1]],
+    [["1x2", 3], ["3x3", 1]],
+  ] },
+  { n: 4, grid: 7, pick: 20, mask: "...#... ..###.. .#####. ####### ####### ####### .......", sets: [
+    [["1x2", 1], ["1x3", 2], ["2x3", 1]],
+    [["1x3", 1], ["2x3", 2]],
+    [["1x3", 3], ["2x3", 1]],
+  ] },
+  { n: 5, grid: 7, pick: 20, mask: "###.### ###.### ###.### ....... ###.### ###.### ###.###", sets: [
+    [["1x2", 2], ["1x3", 1], ["2x2", 2]],
+  ] },
+  { n: 6, grid: 7, pick: 20, mask: "..###.. ..###.. ####### ####### ####### ..###.. ..###..", sets: [
+    [["1x3", 2], ["2x2", 1], ["2x3", 1]],
+    [["1x2", 1], ["2x2", 2], ["2x3", 1]],
+  ] },
+  { n: 7, grid: 7, pick: 25, mask: "####... #####.. ######. ####### .###### ..##### ...####", sets: [
+    [["1x3", 2], ["1x4", 1], ["2x3", 1]],
+    [["1x4", 2], ["2x2", 2]],
+  ] },
+  { n: 8, grid: 7, pick: 25, mask: "####### ####### ###.### ##...## ###.### ####### #######", sets: [
+    [["1x2", 2], ["1x3", 2], ["3x3", 1]],
+  ] },
+  { n: 9, grid: 7, pick: 25, mask: "..##### ####### #####.. ####### ..##### ####### #####..", sets: [
+    [["1x2", 4], ["2x4", 1]],
+    [["1x3", 2], ["2x3", 1], ["2x4", 1]],
+  ] },
+  { n: 10, grid: 7, pick: 35, mask: "..###.. .#####. .#####. ####### ####### ####### ..###..", sets: [
+    [["1x2", 2], ["1x4", 2], ["2x3", 1]],
+  ] },
+  { n: 11, grid: 7, pick: 35, mask: "##...## ####### ####### .#####. ####### ####### ##...##", sets: [
+    [["1x3", 4], ["3x3", 1]],
+    [["1x3", 3], ["2x3", 2]],
+  ] },
+  { n: 12, grid: 7, pick: 35, mask: "######. ####### ####### ####### ####### ####### .######", sets: [
+    [["1x2", 2], ["1x3", 2], ["2x3", 1], ["3x3", 1]],
+  ] },
+  { n: 13, grid: 7, pick: 70, mask: "....... .##.##. ####### ####### .#####. ..###.. ...#...", sets: [
+    [["2x2", 2], ["2x4", 1]],
+  ] },
+  { n: 14, grid: 7, pick: 70, mask: "####### #.....# ####### #.....# ####### #.....# #######", sets: [
+    [["1x3", 2], ["1x4", 2]],
+  ] },
+  { n: 15, grid: 7, pick: 70, mask: "###.### ####### ####### ###.### ####### ####### ###.###", sets: [
+    [["1x2", 1], ["2x2", 2], ["3x3", 1]],
+  ] },
+  { n: 16, grid: 7, pick: 100, mask: "..###.. .#####. ####### ####### ####### .#####. ..###..", sets: [
+    [["1x2", 3], ["1x4", 1], ["3x3", 1]],
+  ] },
+  { n: 17, grid: 7, pick: 100, mask: "..##### ####### ####### ###.### ####### ####### #####..", sets: [
+    [["1x2", 2], ["1x3", 2], ["2x3", 1], ["2x4", 1]],
+  ] },
+].map(s => ({ ...s, mask: s.mask.replace(/ /g, "") }));
+
+const sizeOf = name => {
+  if (/^\d+x\d+$/.test(name)) return name.split("x").map(Number);
+  const t = TREASURES.find(t => t[0] === name); return [t[1], t[2]];
+};
 
 /* ---------- State ---------- */
 const state = {
   N: 5,
   pieces: [],          // [{w,h,count}]  (w<=h normalised)  the full stage definition
-  cells: [],           // length N*N: {status:'hidden'|'empty'|'item', type:'WxH'|null}
+  cells: [],           // length N*N: {status:'hidden'|'empty'|'item'|'blocked', type:'WxH'|null, mark?:bool}
 };
+
+/* ---------- Event mode ----------
+   "paw"  = Operation Pawprints: the board has a shape (some tiles are "blocked" and can't
+            be dug) and a Detector marks tiles that hold treasure. Presets: PAW_STAGES.
+   "hunt" = Treasure Hunt: square boards, with stage presets.
+   Each mode keeps its own saved board, so switching loses nothing. */
+const MODE_KEY = "th.mode";
+let mode = "paw";
+const stageList = () => (mode === "paw" ? PAW_STAGES : ALL_STAGES);   // what loadStage() accepts
+let shapeEdit = false;   // paw only: taps on the board change its shape instead of digging
 
 const $ = sel => document.querySelector(sel);
 const gridEl = $("#grid");
@@ -277,7 +365,7 @@ function remainingOf(p) { return p.count - foundCountOf(key(p.w, p.h)); }
 
 /* ---------- UI: stage presets ---------- */
 // The stage the dropdown is on, or null when it says "(custom)".
-const currentStage = () => ALL_STAGES.find(s => String(s.n) === $("#stageSelect").value) || null;
+const currentStage = () => stageList().find(s => String(s.n) === $("#stageSelect").value) || null;
 // Which of that stage's sets is loaded. -1 once the pieces have been edited by hand.
 let currentSet = 0;
 
@@ -301,7 +389,8 @@ const dimsLabel = dims => dims.map(dimLabel).join(", ");
 
 function populateStages() {
   const sel = $("#stageSelect");
-  STAGES.forEach(s => {
+  while (sel.options.length > 1) sel.remove(1);      // keep "(custom)"; the events differ in the rest
+  (mode === "paw" ? PAW_STAGES : STAGES).forEach(s => {
     const o = document.createElement("option");
     o.value = s.n;
     o.textContent = stageLabel(s);
@@ -317,7 +406,7 @@ const needsSetDialog = s => !!s && (s.sets.length > 1 || !!s.partial);
 let loadedStageValue = "";
 
 function loadStage(n, setIdx) {
-  const s = ALL_STAGES.find(s => s.n === +n);
+  const s = stageList().find(s => s.n === +n);
   if (!s) return;
   currentSet = Math.min(Math.max(0, +setIdx || 0), s.sets.length - 1);
   state.pieces = [];
@@ -329,7 +418,7 @@ function loadStage(n, setIdx) {
   $("#stageSelect").value = s.n;
   loadedStageValue = $("#stageSelect").value;   // "" for the hidden test-only stages
   renderStageInfo();   // dimensions only. Treasure names are not shown
-  newGame();
+  newGame(s.mask);
 }
 
 // "None of these": the stage's grid and pickaxe cost, treasures left to the player. The
@@ -344,7 +433,7 @@ function loadStageCustom(s) {
   $("#stageSelect").value = "";
   loadedStageValue = "";
   renderStageInfo();
-  newGame();
+  newGame(s.mask);
 }
 
 /* ---------- Set chooser ---------- */
@@ -421,7 +510,7 @@ function renderQuickAdd() {
     if (seen.has(k)) return; seen.add(k);
     const b = document.createElement("button");
     b.textContent = `${Math.min(w,h)}×${Math.max(w,h)}`;
-    b.onclick = () => { addPiece(w, h, 1); markCustom(); saveBoard(); };
+    b.onclick = () => { addPiece(w, h, 1); piecesEdited(); };
     box.appendChild(b);
   });
 }
@@ -446,22 +535,63 @@ function renderPieceRows() {
     tb.appendChild(tr);
   });
   tb.querySelectorAll(".del").forEach(b => b.onclick = () => {
-    state.pieces.splice(+b.dataset.i, 1); renderPieceRows(); markCustom(); saveBoard();
+    state.pieces.splice(+b.dataset.i, 1); renderPieceRows(); piecesEdited();
   });
 }
 
 /* ---------- Board lifecycle ---------- */
-function newGame() {
-  state.N = Math.max(2, Math.min(12, +$("#gridSize").value || 5));
-  const N = state.N;
-  state.cells = Array.from({ length: N * N }, () => ({ status: "hidden", type: null, itemId: 0 }));
+const hiddenCell = () => ({ status: "hidden", type: null, itemId: 0 });
+const blockedCell = () => ({ status: "blocked", type: null, itemId: 0 });
+// Resetting the digs keeps the board's shape: blocked tiles belong to the stage.
+const resetCell = c => (c.status === "blocked" ? c : hiddenCell());
+
+// `mask` sets the board's shape (a preset being loaded); without one the current shape stays.
+function newGame(mask) {
+  const N = Math.max(2, Math.min(12, +$("#gridSize").value || 5));
+  const keepShape = mode === "paw" && state.cells.length === N * N;
+  state.N = N;
+  state.cells = mask ? Array.from(mask, ch => (ch === "#" ? hiddenCell() : blockedCell()))
+    : keepShape ? state.cells.map(resetCell) : Array.from({ length: N * N }, hiddenCell);
+  setShapeEdit(false);
+  renderPieceRows();
   buildGrid();
   recompute();
 }
 
 function clearDigs() {
-  state.cells.forEach(c => { c.status = "hidden"; c.type = null; c.itemId = 0; });
+  state.cells = state.cells.map(resetCell);
   renderPieceRows();
+  recompute();
+}
+
+/* ---------- Event mode switching and the board-shape editor ---------- */
+function setMode(m) {
+  mode = m === "hunt" ? "hunt" : "paw";
+  hidePop();
+  $("#modeSelect").value = mode;
+  document.querySelectorAll("[data-mode]").forEach(el => { el.hidden = el.dataset.mode !== mode; });
+  setShapeEdit(false);
+  populateStages();
+  state.cells = [];                        // the other event's board; already saved under its own key
+  if (restoreBoard()) return;
+  loadStage(1);
+}
+
+function setShapeEdit(on) {
+  shapeEdit = on;
+  gridEl.classList.toggle("shaping", on);
+  $("#editShape").textContent = t(on ? "paw.doneShape" : "paw.editShape");
+  $("#editShape").classList.toggle("primary", on);
+  $("#openAll").hidden = !on;
+}
+
+// Dug tiles are left alone: a tile that was dug is certainly part of the board.
+function toggleBlocked(i) {
+  const s = state.cells[i].status;
+  if (s === "blocked") state.cells[i] = hiddenCell();
+  else if (s === "hidden") state.cells[i] = blockedCell();
+  else return;
+  markCustom();          // no longer the preset's board
   recompute();
 }
 
@@ -469,12 +599,13 @@ function clearDigs() {
 // The board is plain JSON (grid size, the stage's pieces, every cell), so it
 // round-trips through localStorage as-is. Saved on every recompute() and on the
 // piece edits that don't trigger one. Bump SAVE_V whenever the shape changes.
-const SAVE_KEY = "th.board", SAVE_V = 1;
+const SAVE_V = 1;
+const saveKey = () => (mode === "hunt" ? "th.board" : "th.board.paw");
 
 function saveBoard() {
   if (!state.cells.length) return;        // board not built yet, nothing worth saving
   try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify({
+    localStorage.setItem(saveKey(), JSON.stringify({
       v: SAVE_V,
       N: state.N,
       pieces: state.pieces,
@@ -492,7 +623,7 @@ function validBoard(b) {
   if (!Array.isArray(b.pieces) || !Array.isArray(b.cells)) return false;
   if (b.cells.length !== b.N * b.N) return false;
   const okPiece = p => p && [p.w, p.h, p.count].every(v => Number.isInteger(v) && v >= 1);
-  const okCell = c => c && ["hidden", "empty", "item"].includes(c.status)
+  const okCell = c => c && ["hidden", "empty", "item", "blocked"].includes(c.status)
     && (c.status !== "item" || /^\d+x\d+$/.test(c.type || ""));
   return b.pieces.every(okPiece) && b.cells.every(okCell);
 }
@@ -502,6 +633,7 @@ function validBoard(b) {
 // keep the board and relabel it "custom".
 function stageSetOf(s, b) {
   if (+b.grid !== s.grid) return -1;
+  if (s.mask && b.cells.some((c, i) => (c.status === "blocked") !== (s.mask[i] === "."))) return -1;
   return s.sets.findIndex(set => {
     const want = new Map();
     set.forEach(([name, count]) => {
@@ -517,7 +649,7 @@ function stageSetOf(s, b) {
 // can fall back to a fresh stage) if nothing is saved or the blob doesn't check out.
 function restoreBoard() {
   let b = null;
-  try { b = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (_) { return false; }
+  try { b = JSON.parse(localStorage.getItem(saveKey())); } catch (_) { return false; }
   if (!validBoard(b)) return false;
 
   // No treasures and no digs: the save holds nothing. Browsers that used the app while the
@@ -528,7 +660,7 @@ function restoreBoard() {
   state.N = b.N;
   state.pieces = b.pieces.map(p => ({ w: p.w, h: p.h, count: p.count }));
   state.cells = b.cells.map(c => ({
-    status: c.status, type: c.type ?? null, itemId: c.itemId | 0, dug: !!c.dug,
+    status: c.status, type: c.type ?? null, itemId: c.itemId | 0, dug: !!c.dug, mark: !!c.mark,
   }));
   itemCounter = Math.max(0, ...state.cells.map(c => c.itemId | 0)) + 1;
 
@@ -536,7 +668,7 @@ function restoreBoard() {
   $("#gridSize").value = grid;
   $("#gridSizeEcho").textContent = grid;
   $("#pickPerTile").value = Math.max(1, Math.min(999, +b.pick || 15));
-  const s = ALL_STAGES.find(s => String(s.n) === String(b.stage));
+  const s = stageList().find(s => String(s.n) === String(b.stage));
   const idx = s ? stageSetOf(s, b) : -1;
   $("#stageSelect").value = idx >= 0 ? s.n : "";
   loadedStageValue = $("#stageSelect").value;
@@ -657,18 +789,23 @@ function solve() {
 
   const cover = new Float64Array(M);
   const hidden = []; for (let i = 0; i < M; i++) if (!blocked[i]) hidden.push(i);
+  const marks = markedCells();                // hidden cells the Detector says hold treasure
 
   // No remaining pieces -> everything hidden is 0%
   if (expanded.length === 0) {
-    return { cover, total: 1, mode: "exact", hidden, blocked, ok: true };
+    // ...unless a mark says there is still something there (no treasures entered yet is fine)
+    const ok = !marks.length || !state.pieces.length;
+    return { cover, total: ok ? 1 : 0, mode: "exact", hidden, blocked, ok };
   }
   if (expanded.some(e => e.impossible)) {
     return { cover, total: 0, mode: "exact", hidden, blocked, ok: false };
   }
 
   // ---- EXACT via profile DP (toggleable; exact + fast for N <= DP_MAX_N) ----
-  if (dpEnabled() && N <= DP_MAX_N) {
-    const dp = dpSolve(N, blocked, groups);   // groups are {w,h,rem}
+  // Marks use it even with the toggle off: most random layouts miss a mark, so sampling
+  // would throw nearly everything away and could call a valid board impossible.
+  if ((dpEnabled() || marks.length) && N <= DP_MAX_N) {
+    const dp = dpSolve(N, blocked, groups, marks);   // groups are {w,h,rem}
     if (dp) {                                  // null => over state budget; fall back
       for (let i = 0; i < M; i++) cover[i] = dp.cover[i];
       return { cover, total: dp.total, mode: "dp", hidden, blocked, ok: dp.total > 0 };
@@ -676,16 +813,24 @@ function solve() {
   }
 
   // ---- try EXACT ----
-  const exact = tryExact(expanded, placements, M, cover);
+  const exact = tryExact(expanded, placements, M, cover, marks);
   if (exact.ok) return { cover, total: exact.total, mode: "exact", hidden, blocked, ok: exact.total > 0 };
 
   // ---- fall back to MONTE-CARLO ----
   cover.fill(0);
-  const mc = monteCarlo(expanded, placements, M, cover);
+  const mc = monteCarlo(expanded, placements, M, cover, marks);
   return { cover, total: mc.success, mode: "mc", samples: mc.tried, hidden, blocked, ok: mc.success > 0 };
 }
 
-function tryExact(expanded, placements, M, cover) {
+// Hidden tiles the Detector marked. Each must be covered by a treasure. The Detector picks
+// among all undug treasure tiles, so every layout that covers the marks stays equally likely.
+function markedCells() {
+  const out = [];
+  state.cells.forEach((c, i) => { if (c.mark && c.status === "hidden") out.push(i); });
+  return out;
+}
+
+function tryExact(expanded, placements, M, cover, marks) {
   const dyn = new Uint8Array(M);
   const stack = [];              // currently covered cell indices
   let total = 0, nodes = 0;
@@ -695,6 +840,7 @@ function tryExact(expanded, placements, M, cover) {
     if (aborted) return;
     if (++nodes > EXACT_NODE_BUDGET) { aborted = true; return; }
     if (i === expanded.length) {
+      for (const m of marks) if (!dyn[m]) return;
       total++;
       if (total > EXACT_LEAF_BUDGET) { aborted = true; return; }
       for (let s = 0; s < stack.length; s++) cover[stack[s]]++;
@@ -720,7 +866,7 @@ function tryExact(expanded, placements, M, cover) {
   return { ok: true, total };
 }
 
-function monteCarlo(expanded, placements, M, cover) {
+function monteCarlo(expanded, placements, M, cover, marks) {
   const dyn = new Uint8Array(M);
   const order = expanded.map((e, i) => i);
   let success = 0, tried = 0;
@@ -751,7 +897,7 @@ function monteCarlo(expanded, placements, M, cover) {
       const cells = valid[(Math.random() * valid.length) | 0];
       for (let t = 0; t < cells.length; t++) { dyn[cells[t]] = 1; placed.push(cells[t]); }
     }
-    if (ok) {
+    if (ok && marks.every(m => dyn[m])) {
       success++;
       for (let s = 0; s < placed.length; s++) cover[placed[s]]++;
     }
@@ -788,8 +934,10 @@ function bombEnabled() {
   const el = document.getElementById("bombToggle");
   return el ? el.checked : false;   // default off; opt-in, persisted in localStorage["th.bomb"]
 }
-function dpSolve(N, blocked, types) {
+function dpSolve(N, blocked, types, marks = []) {
   const M = N * N, T = types.length;
+  const must = new Uint8Array(M);            // marked cells: "leave it empty" is not an option
+  for (const m of marks) must[m] = 1;
   if (T === 0) return { cover: new Float64Array(M), total: 1 };
   const oris = types.map(t => (t.w === t.h) ? [[t.w, t.h]] : [[t.w, t.h], [t.h, t.w]]);
   let Hmax = 1; for (const t of types) Hmax = Math.max(Hmax, t.w, t.h);
@@ -817,7 +965,7 @@ function dpSolve(N, blocked, types) {
     if (aborted) return 0;
     if (c === N) return DProw(r + 1, nextP, counts);
     if (P[c] > 0) { nextP[c] = P[c] - 1; return fillCount(r, c + 1, P, counts, nextP); }
-    let total = 0; nextP[c] = 0; total += fillCount(r, c + 1, P, counts, nextP);
+    let total = 0; nextP[c] = 0; if (!must[r * N + c]) total += fillCount(r, c + 1, P, counts, nextP);
     if (!blocked[r * N + c]) for (let t = 0; t < T && !aborted; t++) { if (!counts[t]) continue;
       for (const [pw, ph] of oris[t]) {
         if (c + pw > N || r + ph > N) continue;
@@ -841,7 +989,7 @@ function dpSolve(N, blocked, types) {
   function enumFill(r, c, P, counts, nextP, occ, cb) {
     if (c === N) { cb(nextP, counts, occ); return; }
     if (P[c] > 0) { nextP[c] = P[c] - 1; occ.push(c); enumFill(r, c + 1, P, counts, nextP, occ, cb); occ.pop(); return; }
-    nextP[c] = 0; enumFill(r, c + 1, P, counts, nextP, occ, cb);
+    nextP[c] = 0; if (!must[r * N + c]) enumFill(r, c + 1, P, counts, nextP, occ, cb);
     if (!blocked[r * N + c]) for (let t = 0; t < T; t++) { if (!counts[t]) continue;
       for (const [pw, ph] of oris[t]) {
         if (c + pw > N || r + ph > N) continue;
@@ -908,7 +1056,7 @@ const BOMB_W0 = { "6:1": 2000, "7:1": 2000, "8:1": 5000 };
 // Resolved once per estimate, not per dig: rollBomb() runs deep inside the trial loop.
 let bombDist = BOMB_DIST, bombTotal = 10000;
 function useBombTable() {
-  const s = currentStage();
+  const s = mode === "hunt" ? currentStage() : null;   // the deviations are Treasure Hunt's
   const w0 = s ? BOMB_W0[s.n + ":" + currentSet] : undefined;
   bombDist = w0 === undefined ? BOMB_DIST : [[0, w0], ...BOMB_DIST.slice(1)];
   bombTotal = bombDist.reduce((a, wk) => a + wk[1], 0);
@@ -924,14 +1072,33 @@ function rollBomb() {
 
 // Place the remaining (unfound) pieces on the currently-hidden cells, no overlap.
 // Returns { owner } where owner[cell] = treasure index (>=0) or -1 for empty.
-function sampleLayout(N, M, baseKnown, types, placeByType) {
+// Marked tiles are covered first, each by a random placement that reaches it, because a
+// layout dropped blindly would almost never hit them all.
+function sampleLayout(N, M, baseKnown, types, placeByType, marks) {
   const occ = baseKnown.slice();
   const owner = new Int32Array(M).fill(-1);
+  const treasures = [], left = types.map(t => t.rem);
+  const put = (ti, cells) => {
+    const id = treasures.length;
+    for (let c = 0; c < cells.length; c++) { occ[cells[c]] = 1; owner[cells[c]] = id; }
+    treasures.push({ ti, cells });
+    left[ti]--;
+  };
+  for (const m of marks) {
+    if (owner[m] >= 0) continue;                    // an earlier mark's treasure reaches it
+    const opts = [];
+    placeByType.forEach((pls, ti) => {
+      if (left[ti]) for (const cells of pls)
+        if (cells.includes(m) && !cells.some(x => occ[x])) for (let k = 0; k < left[ti]; k++) opts.push([ti, cells]);
+    });
+    if (!opts.length) return null;
+    put(...opts[(Math.random() * opts.length) | 0]);
+  }
+
   const insts = [];
-  types.forEach((t, ti) => { for (let k = 0; k < t.rem; k++) insts.push(ti); });
+  left.forEach((n, ti) => { for (let k = 0; k < n; k++) insts.push(ti); });
   for (let i = insts.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [insts[i], insts[j]] = [insts[j], insts[i]]; }
 
-  const treasures = [];
   for (const ti of insts) {
     const pls = placeByType[ti];
     const valid = [];
@@ -942,10 +1109,7 @@ function sampleLayout(N, M, baseKnown, types, placeByType) {
       if (ok) valid.push(cells);
     }
     if (valid.length === 0) return null;            // layout doesn't fit -> reject
-    const cells = valid[(Math.random() * valid.length) | 0];
-    const id = treasures.length;
-    for (let c = 0; c < cells.length; c++) { occ[cells[c]] = 1; owner[cells[c]] = id; }
-    treasures.push({ ti, cells });
+    put(ti, valid[(Math.random() * valid.length) | 0]);
   }
   return { owner, treasures };
 }
@@ -954,7 +1118,7 @@ function sampleLayout(N, M, baseKnown, types, placeByType) {
 // the heatmap recommends) until every treasure is located, deferring the dig-out of
 // located treasures. Returns the number of *empty* tiles dug along the way. The only
 // stochastic cost. Treasure tiles are a fixed cost handled by the caller.
-function simulateGreedy(N, M, baseKnown, types, placeByType, layout, score) {
+function simulateGreedy(N, M, baseKnown, types, placeByType, layout, score, marks) {
   const known = baseKnown.slice();
   const rem = types.map(t => t.rem);
   let toFind = layout.treasures.length, empties = 0;
@@ -973,6 +1137,7 @@ function simulateGreedy(N, M, baseKnown, types, placeByType, layout, score) {
       }
     }
     let best = -1, bestS = -1;
+    for (const m of marks) if (!known[m]) score[m] = Infinity;   // certain treasure, so dig it first
     for (let i = 0; i < M; i++) if (!known[i] && score[i] > bestS) { bestS = score[i]; best = i; }
     if (best < 0) break;                            // nothing left to dig (safety)
     const o = layout.owner[best];
@@ -994,7 +1159,7 @@ function simulateGreedy(N, M, baseKnown, types, placeByType, layout, score) {
 // INCLUDING located-but-buried tiles (preBuried). Unlike simulateGreedy this returns the
 // TOTAL paid digs (empties + every treasure tile actually paid for), so the caller adds
 // no fixed cost: with free bomb collection the treasure-tile cost is no longer fixed.
-function simulateBomb(N, M, baseKnown, opened0, preBuried, types, placeByType, layout, score) {
+function simulateBomb(N, M, baseKnown, opened0, preBuried, types, placeByType, layout, score, marks) {
   const owner = layout.owner, treasures = layout.treasures;
   const opened = opened0.slice(), blocked = baseKnown.slice();
   const rem = types.map(t => t.rem);
@@ -1041,6 +1206,7 @@ function simulateBomb(N, M, baseKnown, opened0, preBuried, types, placeByType, l
         }
       }
       let bestS = -1;
+      for (const m of marks) if (!blocked[m]) score[m] = Infinity;
       for (let i = 0; i < M; i++) if (!blocked[i] && score[i] > bestS) { bestS = score[i]; target = i; }
     } else {                                   // DIG OUT: any still-buried treasure tile
       for (let i = 0; i < M; i++) if (!opened[i] && (preBuried[i] || owner[i] >= 0)) { target = i; break; }
@@ -1066,7 +1232,7 @@ function estimateSolve() {
   // tiles), preBuried = located tiles still to dig out (valid free bomb targets).
   const opened0 = new Uint8Array(M), preBuried = new Uint8Array(M);
   state.cells.forEach((c, i) => {
-    if (c.status === "empty" || (c.status === "item" && c.dug)) opened0[i] = 1;
+    if (c.status === "empty" || c.status === "blocked" || (c.status === "item" && c.dug)) opened0[i] = 1;
     else if (c.status === "item" && !c.dug) preBuried[i] = 1;
   });
 
@@ -1076,6 +1242,8 @@ function estimateSolve() {
   const numUnlocated = types.reduce((a, t) => a + t.rem, 0);
   const unlocatedArea = types.reduce((a, t) => a + t.rem * t.w * t.h, 0);
 
+  const marks = markedCells();
+  if (numUnlocated === 0 && marks.length) return { impossible: true };
   if (numUnlocated === 0 && buriedCount === 0) return { done: true };
   // Everything is located: only the dig-out of buried tiles remains. Bombs never fire on
   // treasure-tile digs, so this stays deterministic even with the bomb toggle on.
@@ -1095,9 +1263,9 @@ function estimateSolve() {
     let rejected = 0;
     const t0 = performance.now();
     for (let trial = 0; trial < EST_TRIALS; trial++) {
-      const layout = sampleLayout(N, M, baseKnown, types, placeByType);
+      const layout = sampleLayout(N, M, baseKnown, types, placeByType, marks);
       if (!layout) { rejected++; if (rejected > EST_TRIALS * 4) break; trial--; continue; }
-      results.push(simulateBomb(N, M, baseKnown, opened0, preBuried, types, placeByType, layout, score));
+      results.push(simulateBomb(N, M, baseKnown, opened0, preBuried, types, placeByType, layout, score, marks));
       if ((trial & 15) === 0 && performance.now() - t0 > EST_TIME_MS) break;
     }
     if (results.length === 0) return { impossible: true };
@@ -1116,9 +1284,9 @@ function estimateSolve() {
   let rejected = 0;
   const t0 = performance.now();
   for (let trial = 0; trial < EST_TRIALS; trial++) {
-    const layout = sampleLayout(N, M, baseKnown, types, placeByType);
+    const layout = sampleLayout(N, M, baseKnown, types, placeByType, marks);
     if (!layout) { rejected++; if (rejected > EST_TRIALS * 4) break; trial--; continue; }
-    results.push(simulateGreedy(N, M, baseKnown, types, placeByType, layout, score) + fixed);
+    results.push(simulateGreedy(N, M, baseKnown, types, placeByType, layout, score, marks) + fixed);
     if ((trial & 15) === 0 && performance.now() - t0 > EST_TIME_MS) break;
   }
   if (results.length === 0) return { impossible: true };
@@ -1157,7 +1325,8 @@ function runEstimate() {
 let lastResult = null;
 
 function recompute() {
-  const res = solve();
+  // While the shape is being edited there is nothing worth solving: tiles are on or off.
+  const res = shapeEdit ? { cover: [], total: 0, ok: true, mode: "shape" } : solve();
   lastResult = res;
   const N = state.N;
   const cellsEl = gridEl.children;
@@ -1198,6 +1367,11 @@ function recompute() {
       el.style.background = ""; el.style.color = "";
       continue;
     }
+    if (c.status === "blocked" || shapeEdit) {
+      el.className = c.status === "blocked" ? "cell blocked" : "cell"; el.innerHTML = "";
+      el.style.background = ""; el.style.color = "";
+      continue;
+    }
     // hidden
     el.className = "cell";
     let p = (res.total > 0) ? res.cover[i] / res.total : NaN;
@@ -1213,6 +1387,7 @@ function recompute() {
         el.insertAdjacentHTML("beforeend", '<span class="star">★</span>');
       }
     }
+    if (c.mark) el.insertAdjacentHTML("beforeend", '<span class="sub mark">◎</span>');
   }
 
   // Status line. With no treasures entered there is nothing to solve, and the normal
@@ -1222,10 +1397,12 @@ function recompute() {
   // shows is CSS (the same 720px breakpoint that reorders the columns), so the copy
   // is one string and nothing here has to ask matchMedia.
   let msg;
-  if (!state.pieces.length) {
+  if (shapeEdit) {
+    msg = t("paw.editStatus");
+  } else if (!state.pieces.length) {
     msg = '<span class="warn"><span class="point-left" aria-hidden="true">← </span>'
         + '<span class="point-down" aria-hidden="true">↓ </span>'
-        + t("board.noTreasures") + "</span>";
+        + t(mode === "paw" ? "paw.start" : "board.noTreasures") + "</span>";
   } else {
     const remList = state.pieces
       .filter(p => remainingOf(p) > 0)
@@ -1291,8 +1468,10 @@ function onCellClick(i, ev) {
   // would open the menu for the tile that was just marked empty.
   if (longPressFired) { longPressFired = false; return; }
   const c = state.cells[i];
+  if (shapeEdit) { toggleBlocked(i); return; }
+  if (c.status === "blocked") { hidePop(); return; }
   // Fast path: Shift-click marks a hidden tile empty without the menu.
-  if (ev.shiftKey && c.status === "hidden") { tipShown = true; hidePop(); setEmpty(i); return; }
+  if (ev.shiftKey && canMarkEmpty(c)) { tipShown = true; hidePop(); setEmpty(i); return; }
   if (c.status === "empty" || c.status === "item") {
     openClearMenu(i, ev);
   } else {
@@ -1302,6 +1481,8 @@ function onCellClick(i, ev) {
 
 // Touch fast path: holding a hidden tile marks it empty, the same as Shift-click.
 // Moving the finger (a scroll) or lifting early cancels it and leaves a normal tap.
+// A tile the Detector marked holds treasure, so it can't be empty.
+const canMarkEmpty = c => c.status === "hidden" && !c.mark && !shapeEdit;
 const LONG_PRESS_MS = 450, LONG_PRESS_SLOP = 10;
 let longPressFired = false, touching = false;
 function attachLongPress(el, i) {
@@ -1310,12 +1491,12 @@ function attachLongPress(el, i) {
   const release = () => { cancel(); touching = false; };
   el.addEventListener("pointerdown", e => {
     touching = e.pointerType === "touch";
-    if (!touching || state.cells[i].status !== "hidden") return;
+    if (!touching || !canMarkEmpty(state.cells[i])) return;
     x0 = e.clientX; y0 = e.clientY;
     cancel();
     timer = setTimeout(() => {
       timer = 0;
-      if (state.cells[i].status !== "hidden") return;
+      if (!canMarkEmpty(state.cells[i])) return;
       longPressFired = tipShown = true;
       clearSelection();
       if (navigator.vibrate) navigator.vibrate(15);
@@ -1368,8 +1549,8 @@ function openDigMenu(i, ev) {
   popEl.onmouseleave = null;   // drop the placement picker's preview-clear handler
   clearHighlights();   // drop any placement preview when returning to this menu
   popEl.innerHTML = `<div class="ttl">${t("dig.title", { label: cellLabel(i) })}</div>`;
-  const empty = mkBtn(t("dig.empty"), () => { setEmpty(i); hidePop(); maybeShowShortcutTip(); });
-  popEl.appendChild(empty);
+  const marked = !!state.cells[i].mark;
+  if (!marked) popEl.appendChild(mkBtn(t("dig.empty"), () => { setEmpty(i); hidePop(); maybeShowShortcutTip(); }));
 
   let any = false;
   state.pieces.forEach(p => {
@@ -1385,6 +1566,7 @@ function openDigMenu(i, ev) {
     n.className = "ttl"; n.textContent = state.pieces.length ? t("dig.allFound") : t("board.noTreasures");
     popEl.appendChild(n);
   }
+  if (mode === "paw") popEl.appendChild(mkBtn(t(marked ? "paw.unmark" : "paw.mark"), () => { state.cells[i].mark = !marked; recompute(); hidePop(); }));
   popEl.appendChild(mkBtn(t("common.cancel"), hidePop));
   placePop(ev);
 }
@@ -1399,6 +1581,7 @@ function miniDiagram(cells, dugIdx) {
   for (let idx = 0; idx < N * N; idx++) {
     const s = document.createElement("span");
     if (set.has(idx)) s.className = idx === dugIdx ? "f dug" : "f";
+    else if (state.cells[idx].status === "blocked") s.className = "x";
     g.appendChild(s);
   }
   return g;
@@ -1555,12 +1738,13 @@ function commitItem(piece, cells, dugIdx) {
   const k = key(piece.w, piece.h);
   // The tile you clicked is the one you actually dug to locate it; the rest are
   // known-but-buried (you still have to dig them out to collect the treasure).
-  cells.forEach(idx => { state.cells[idx] = { status: "item", type: k, itemId: id, dug: idx === dugIdx }; });
+  // A Detector mark rides along, so clearing a misplaced treasure brings it back.
+  cells.forEach(idx => { state.cells[idx] = { status: "item", type: k, itemId: id, dug: idx === dugIdx, mark: !!state.cells[idx].mark }; });
   renderPieceRows();
   recompute();
 }
 function clearItem(id) {
-  state.cells.forEach((c, i) => { if (c.status === "item" && c.itemId === id) state.cells[i] = { status: "hidden", type: null, itemId: 0 }; });
+  state.cells.forEach((c, i) => { if (c.status === "item" && c.itemId === id) state.cells[i] = { ...hiddenCell(), mark: !!c.mark }; });
   renderPieceRows();
   recompute();
 }
@@ -1569,10 +1753,18 @@ function setDug(i, val) { state.cells[i].dug = val; recompute(); }
 /* ---------- Wiring ---------- */
 // Hand-edited pieces are no stage's set, so the label and the chooser go together.
 const markCustom = () => { $("#stageSelect").value = ""; loadedStageValue = ""; currentSet = -1; renderStageInfo(); };
+// Pawprints stages are often corrected by hand, so there the board follows each edit at once.
+function piecesEdited() { markCustom(); if (mode === "paw") recompute(); else saveBoard(); }
+$("#modeSelect").onchange = e => {
+  setMode(e.target.value);
+  try { localStorage.setItem(MODE_KEY, mode); } catch (_) {}
+};
+$("#editShape").onclick = () => { hidePop(); setShapeEdit(!shapeEdit); recompute(); };
+$("#openAll").onclick = () => { state.cells = state.cells.map(c => (c.status === "blocked" ? hiddenCell() : c)); markCustom(); recompute(); };
 $("#stageSelect").onchange = e => {
   const v = e.target.value;
   if (!v) { markCustom(); return; }                  // "(custom)" chosen explicitly: keep the board
-  const s = ALL_STAGES.find(x => String(x.n) === v);
+  const s = stageList().find(x => String(x.n) === v);
   if (!s) return;
   // On mobile, opening the set dialog from inside this handler can leave the native
   // <select>'s own picker UI stuck open underneath it until the page is tapped elsewhere.
@@ -1590,8 +1782,8 @@ if (setDialog) {
 }
 $("#gridSize").addEventListener("input", e => { $("#gridSizeEcho").textContent = e.target.value; markCustom(); saveBoard(); });
 $("#pickPerTile").addEventListener("input", saveBoard);
-$("#addPiece").onclick = () => { addPiece($("#newW").value, $("#newH").value, $("#newC").value); markCustom(); saveBoard(); };
-$("#newGame").onclick = newGame;
+$("#addPiece").onclick = () => { addPiece($("#newW").value, $("#newH").value, $("#newC").value); piecesEdited(); };
+$("#newGame").onclick = () => newGame();
 $("#clearDigs").onclick = clearDigs;
 $("#estimate").onclick = runEstimate;
 $("#dpToggle").onchange = e => { try { localStorage.setItem("th.dp", e.target.checked ? "1" : "0"); } catch (_) {} recompute(); };
@@ -1629,21 +1821,29 @@ if (creditsDialog) {
 // of sets (see STAGES) and the stages with more than one get a picker. This dialog explains
 // that; it no longer opens itself (all known sets are now collected), only from the setup
 // panel's "Why can a stage have several sets?" link.
-const noticeDialog = $("#noticeDialog");
-function openNotice() {
-  if (!noticeDialog) return;
-  // showModal where supported; fall back to the open attribute on older engines (and jsdom).
-  if (noticeDialog.showModal) { try { noticeDialog.showModal(); return; } catch (_) {} }
-  noticeDialog.setAttribute("open", "");
+function wireNotice(dialog, link, closeBtn) {
+  const open = () => {
+    // showModal where supported; fall back to the open attribute on older engines (and jsdom).
+    if (dialog.showModal) { try { dialog.showModal(); return; } catch (_) {} }
+    dialog.setAttribute("open", "");
+  };
+  const close = () => { if (dialog.close) dialog.close(); else dialog.removeAttribute("open"); };
+  link.onclick = open;
+  closeBtn.onclick = close;
+  dialog.addEventListener("click", e => { if (e.target === dialog) close(); });
+  return open;
 }
-function closeNotice() {
-  if (!noticeDialog) return;
-  if (noticeDialog.close) noticeDialog.close(); else noticeDialog.removeAttribute("open");
-}
-if (noticeDialog) {
-  $("#presetsLink").onclick = openNotice;
-  $("#noticeClose").onclick = closeNotice;
-  noticeDialog.addEventListener("click", e => { if (e.target === noticeDialog) closeNotice(); });
+wireNotice($("#noticeDialog"), $("#presetsLink"), $("#noticeClose"));
+// The Operation Pawprints presets are unconfirmed, so this one says so and asks for corrections.
+// It opens itself once per browser, then only from the "Report a wrong preset" link.
+const openPawNotice = wireNotice($("#pawDialog"), $("#pawShareLink"), $("#pawClose"));
+const PAW_NOTICE_KEY = "th.pawNotice";
+function maybeOpenPawNotice() {
+  try {
+    if (localStorage.getItem(PAW_NOTICE_KEY)) return;
+    localStorage.setItem(PAW_NOTICE_KEY, "1");
+  } catch (_) { return; }               // can't remember it was seen, so don't nag on every visit
+  openPawNotice();
 }
 
 const langPickerEl = $("#langPicker");
@@ -1674,5 +1874,7 @@ catch (_) { $("#dpToggle").checked = true; }   // default ON; persisted opt-out
 try { $("#bombToggle").checked = (localStorage.getItem("th.bomb") ?? "0") !== "0"; }
 catch (_) { $("#bombToggle").checked = false; }   // default OFF; persisted opt-in
 renderQuickAdd();
-populateStages();
-if (!restoreBoard()) loadStage(1);   // last board from localStorage["th.board"], else Stage 1
+let savedMode = null;
+try { savedMode = localStorage.getItem(MODE_KEY); } catch (_) {}
+setMode(savedMode || "paw");         // restores that event's last board, else a fresh one
+if (mode === "paw") maybeOpenPawNotice();

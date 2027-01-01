@@ -22,6 +22,8 @@ Two deliberate game-rule choices drive this:
 1. **One dig reveals the whole footprint** ("tile + direction = full spot"). So a *located* treasure is removed from the placement puzzle entirely and all its tiles become `item`; there are never "partially known" treasures. The solver only ever has to **place the remaining (unlocated) pieces into the still-hidden cells with no overlap** — no "must-cover" constraints.
 2. **Finding ≠ collecting.** Locating a treasure (one hit) is not the same as digging it up — every tile must still be dug out individually, each costing pickaxes. The tile you clicked to locate it is `dug:true`; the rest are `dug:false` (buried). This only matters for the **estimator**; the probability solver treats any `item` tile, buried or dug, as "known" and excludes it.
 
+Operation Pawprints adds one more status, `blocked` (not part of the board), and a `mark` flag on cells. See [Event mode](#event-mode).
+
 `state` holds it all:
 
 ```js
@@ -33,6 +35,18 @@ state = {
 ```
 
 Pieces are keyed by sorted dimensions (`"1x3"`), because the math only depends on size — same-size treasures (Radio/TV, Syringe/Outdated Console) merge. `remainingOf(piece)` = `count − (treasures of that size already located)`.
+
+## Event mode
+
+`mode` is `"paw"` (Operation Pawprints, the default) or `"hunt"` (Treasure Hunt), remembered in `localStorage["th.mode"]`. `setMode()` shows and hides every element tagged `data-mode`, then restores that event's own saved board (`th.board.paw` or `th.board`). A player with an old Treasure Hunt save lands on Pawprints and finds their board intact under the other event.
+
+What Pawprints adds:
+
+- **Board shape.** `setShapeEdit()` turns on an editor in which a click runs `toggleBlocked()`; `recompute()` skips the solver while it is open. Blocked cells need no solver support, because every engine already avoids any cell that isn't `hidden`. Both reset buttons keep the shape.
+- **Detector marks.** The Detector marks three random treasure tiles that are still undug. Every layout has the same number of undug treasure tiles, so a mark is equally likely under each layout that covers it, and the posterior is simply *uniform over layouts that cover every mark*. `markedCells()` feeds that to the engines: `dpSolve` refuses to leave a marked cell empty, `tryExact` and `monteCarlo` drop layouts that miss one. With marks present the DP runs even if its toggle is off, since sampling would reject nearly everything. In the estimator, `sampleLayout()` covers the marks first and both simulators dig them first. A mark stays on its cell under a located treasure, so clearing a misplaced treasure restores it.
+- **Unconfirmed presets.** `PAW_STAGES` (stages 1 to 17) is copied from [easterngd/pawprints-solver](https://github.com/easterngd/pawprints-solver), a fork of this project under the same license. Each entry has a `mask` (the board's shape) as well as `sets`, and `stageList()` picks the list for the current event. Changing the shape makes the board custom, and a saved board must match the mask to keep its stage label. `#pawDialog` opens once per browser (`th.pawNotice`), says the data is unconfirmed and asks for corrections; `#pawShareLink` reopens it. Without `localStorage` it stays shut.
+
+Not modelled: when to use the Detector. The estimate assumes no further uses. "Operation Pawprints" and "Detector" have **not** been checked against the non-English clients: the event name is left in English everywhere, and "Detector" is a plain translation (see the glossary below).
 
 ## Solver — per-tile probability
 
@@ -223,6 +237,8 @@ Now each locale is a real page at its own URL:
 
 Every page carries the same reciprocal `hreflang` block (16 locales + `x-default` → root), and `sitemap.xml` repeats it as `xhtml:link` alternates, which is the signal that survives a crawler never parsing the head. GitHub Pages serves static files only (no server-side redirects, no `Content-Language`, and a `robots.txt` committed here would sit at the *project* path where no crawler reads it), so all of this has to be static, and it is.
 
+Titles, headings and descriptions name both events: Operation Pawprints because it is the current one, Treasure Hunt to keep the searches the site already ranks for. Outside English, "Operation Pawprints" should be swapped for the client's own event name once someone has read it there, since that is what players will type.
+
 ### Auto-detection survives, because detecting is not redirecting
 
 Google discourages redirecting on `Accept-Language`, because a crawler that gets bounced never reaches the other versions. It does not discourage *detecting*. So the detection is confined to the one URL that is allowed to be language-neutral, and the fifteen indexable URLs never auto-anything:
@@ -250,6 +266,8 @@ Two properties are load-bearing:
 The cost is honest: the "single static file" property is gone (a locale page would otherwise inline the entire app 15 times), and copy changes now need a rebuild. Running the app still needs no build step, which is the property that actually mattered.
 
 ## Tests & CI
+
+[`tests/pawprints.test.js`](../tests/pawprints.test.js) covers Operation Pawprints and the event switch, including a cross-check of the DP against enumeration on random shapes and marks. Everything below is Treasure Hunt: `boot()` in that file switches to it.
 
 [`tests/app.test.js`](../tests/app.test.js) loads `index.html` in jsdom and drives the real DOM (`node --test`, i.e. `npm test`). It covers boot, digging, the popover regression, preset loading (grid, pickaxes, and the stage's first set), the **set picker** (shown only on multi-set stages, labelled by dimensions, hidden again on a manual edit) and the partial-stage hint, a **data check** that every one of the 37 sets has at least one valid layout on its board and that no stage lists the same set twice, the no-treasures status line, the **patch notice** (opens once per browser, remembered by version, reopened from the setup panel, and kept shut when `localStorage` is unavailable), the custom-switch, the **mark-empty shortcuts** (Shift-click, long press, a tap or scroll not counting as a hold, and the one-time tip), the best-tile highlight, the dug/buried split and toggle, the empty-board path, the estimator (including the regression that it counts every treasure tile, not one hit per treasure), the **DP toggle** (exact `(DP)` engine on a dense stage where DFS bails, and the Monte-Carlo fallback when it's off), **persistence** (a board round-tripping through a refresh, restored treasure identity, a board saved on a stage's second set coming back on that set, the stale-preset fallback to custom, corrupt saves ignored, and New game not resurrecting the old board), **i18n** (the picker's per-locale links, a prerendered page booting in its language, region-aware auto-detection on the root, and that treasure names never surface), and the **per-locale pages** (reciprocal `hreflang`, self-canonicals, the pin outranking a stored preference, `../` asset paths, and the sitemap).
 

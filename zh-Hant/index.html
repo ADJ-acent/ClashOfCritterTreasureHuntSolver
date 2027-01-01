@@ -7,8 +7,8 @@
 
 <!-- The JS rewrites document.title from the app.pageTitle i18n string on load; this static title is the
      no-JS / first-paint fallback and is kept in sync with the English app.pageTitle. -->
-<title>塔塔冒險隊營地尋寶機率求解器</title>
-<meta name="description" content="免費的塔塔冒險隊營地尋寶求解器：顯示每個隱藏格子藏有寶藏的機率，標出最值得開挖的格子，並估算通關每一關還需要多少鐵鎬。">
+<title>Operation Pawprints | 塔塔冒險隊營地尋寶機率求解器</title>
+<meta name="description" content="免費的塔塔冒險隊 Operation Pawprints 與營地尋寶求解器：顯示每個隱藏格子藏有寶藏的機率，標出最值得開挖的格子，並估算通關每一關還需要多少鐵鎬。">
 <link rel="canonical" href="https://adj-acent.github.io/ClashOfCritterTreasureHuntSolver/zh-Hant/">
 <meta name="robots" content="index, follow">
 
@@ -38,9 +38,9 @@
 
 <!-- Open Graph (link previews on Discord, Reddit, forums, etc.) -->
 <meta property="og:locale" content="zh_TW"><meta property="og:type" content="website">
-<meta property="og:site_name" content="Clash of Critters Treasure Hunt Solver">
-<meta property="og:title" content="塔塔冒險隊營地尋寶機率求解器">
-<meta property="og:description" content="免費的塔塔冒險隊營地尋寶求解器：顯示每個隱藏格子藏有寶藏的機率，標出最值得開挖的格子，並估算通關每一關還需要多少鐵鎬。">
+<meta property="og:site_name" content="Clash of Critters Operation Pawprints &amp; Treasure Hunt Solver">
+<meta property="og:title" content="Operation Pawprints | 塔塔冒險隊營地尋寶機率求解器">
+<meta property="og:description" content="免費的塔塔冒險隊 Operation Pawprints 與營地尋寶求解器：顯示每個隱藏格子藏有寶藏的機率，標出最值得開挖的格子，並估算通關每一關還需要多少鐵鎬。">
 <meta property="og:url" content="https://adj-acent.github.io/ClashOfCritterTreasureHuntSolver/zh-Hant/">
 <meta property="og:image" content="https://adj-acent.github.io/ClashOfCritterTreasureHuntSolver/icon.png">
 <meta property="og:image:width" content="512">
@@ -48,8 +48,8 @@
 
 <!-- Twitter / X card -->
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="塔塔冒險隊營地尋寶機率求解器">
-<meta name="twitter:description" content="免費的塔塔冒險隊營地尋寶求解器：顯示每個隱藏格子藏有寶藏的機率，標出最值得開挖的格子，並估算通關每一關還需要多少鐵鎬。">
+<meta name="twitter:title" content="Operation Pawprints | 塔塔冒險隊營地尋寶機率求解器">
+<meta name="twitter:description" content="免費的塔塔冒險隊 Operation Pawprints 與營地尋寶求解器：顯示每個隱藏格子藏有寶藏的機率，標出最值得開挖的格子，並估算通關每一關還需要多少鐵鎬。">
 <meta name="twitter:image" content="https://adj-acent.github.io/ClashOfCritterTreasureHuntSolver/icon.png">
 
 <!-- Structured data: tells Google this is a free browser-based tool -->
@@ -57,11 +57,11 @@
 {
   "@context": "https://schema.org",
   "@type": "WebApplication",
-  "name": "塔塔冒險隊營地尋寶機率求解器",
+  "name": "Operation Pawprints | 塔塔冒險隊營地尋寶機率求解器",
   "url": "https://adj-acent.github.io/ClashOfCritterTreasureHuntSolver/zh-Hant/",
   "image": "https://adj-acent.github.io/ClashOfCritterTreasureHuntSolver/icon.png",
-  "description": "免費的塔塔冒險隊營地尋寶求解器：顯示每個隱藏格子藏有寶藏的機率，標出最值得開挖的格子，並估算通關每一關還需要多少鐵鎬。",
-  "keywords": "Clash of Critters, Treasure Hunt, 营地寻宝, 營地尋寶, Chiến Thú Hỗn Chiến, treasure hunt solver, probability, heatmap",
+  "description": "免費的塔塔冒險隊 Operation Pawprints 與營地尋寶求解器：顯示每個隱藏格子藏有寶藏的機率，標出最值得開挖的格子，並估算通關每一關還需要多少鐵鎬。",
+  "keywords": "Clash of Critters, Operation Pawprints, Treasure Hunt, 营地寻宝, 營地尋寶, Chiến Thú Hỗn Chiến, treasure hunt solver, probability, heatmap",
   "applicationCategory": "GameApplication",
   "operatingSystem": "Any (modern web browser)",
   "browserRequirements": "Requires JavaScript",
@@ -98,7 +98,7 @@
 <body>
 <header>
   <div class="head-main">
-    <h1 data-i18n="app.title">塔塔冒險隊營地尋寶機率求解器</h1>
+    <h1 data-i18n="app.title">Operation Pawprints | 塔塔冒險隊營地尋寶機率求解器</h1>
     <p data-i18n="app.subtitle">設定網格大小和本關卡隱藏的寶藏，然後開挖。每個隱藏格子都會顯示它覆蓋寶藏的機率。</p>
   </div>
   <!-- Real links, one per locale URL, not a control that swaps text in place: the URL and the
@@ -133,6 +133,15 @@
   <div class="panel controls">
     <section>
       <h2 data-i18n="setup.heading">關卡設定</h2>
+      <!-- Which event the page solves. Elements tagged data-mode show in that event only (setMode()). -->
+      <div class="row" style="margin-bottom:8px">
+        <label><span data-i18n="event.label">活動</span>
+          <select id="modeSelect">
+            <option value="paw" data-i18n="event.pawprints">Operation Pawprints</option>
+            <option value="hunt" data-i18n="notice.patchHeading">營地尋寶</option>
+          </select>
+        </label>
+      </div>
       <div class="row">
         <label><span data-i18n="setup.preset">預設</span>
           <select id="stageSelect">
@@ -150,7 +159,8 @@
       <div id="stageInfo" class="hint"></div>
       <!-- Reopens the patch notice. It sits here, not in the footer, because this is
            where someone meets the set picker and might send a screenshot of a set. -->
-      <button id="presetsLink" type="button" class="linkish" data-i18n="notice.why">為什麼一關會有多組寶藏？</button>
+      <button id="presetsLink" type="button" class="linkish" data-mode="hunt" hidden="" data-i18n="notice.why">為什麼一關會有多組寶藏？</button>
+      <button id="pawShareLink" type="button" class="linkish" data-mode="paw" data-i18n="paw.share">回報預設錯誤</button>
       <div class="row" style="margin-top:8px">
         <label><span data-i18n="setup.gridSize">網格大小</span> <input id="gridSize" type="number" min="2" max="12" value="5"> × <span id="gridSizeEcho">5</span></label>
       </div>
@@ -196,6 +206,10 @@
     <label class="dp-toggle" style="display:flex;align-items:center;gap:6px;margin:6px 0;font-size:13px;cursor:pointer" title="使用動態規劃求解器計算精確機率，而非蒙地卡羅取樣。通常一樣快或更快，但在最密集的關卡可能需要約 0.5–0.7 秒，且（不同於取樣）沒有時間上限。在低階裝置上請關閉。" data-i18n-title="dp.title">
       <input type="checkbox" id="dpToggle"> <span data-i18n="dp.label">精確機率 (DP)</span> <span class="hint" style="display:inline;margin:0" data-i18n="dp.sub">精確，非取樣</span>
     </label>
+    <div id="pawTools" class="row" data-mode="paw">
+      <button id="editShape" type="button" data-i18n="paw.editShape">編輯棋盤形狀</button>
+      <button id="openAll" type="button" hidden="" data-i18n="paw.openAll">全部設為可挖</button>
+    </div>
     <div id="grid"></div>
     <div class="legend">
       <div class="legend-scale"><span>0%</span><div class="bar"></div><span>100%</span></div>
@@ -204,10 +218,12 @@
         <span><span style="display:inline-block;width:11px;height:11px;background:repeating-linear-gradient(45deg,var(--item) 0 3px,#9b7b29 3px 6px);border-radius:2px;vertical-align:middle"></span> <span data-i18n="legend.located">⛏ 已定位（埋藏）</span></span>
         <span><span style="display:inline-block;width:11px;height:11px;background:var(--item);border-radius:2px;vertical-align:middle"></span> <span data-i18n="legend.dugOut">✓ 已挖出</span></span>
         <span data-i18n="legend.best">★ 最佳挖掘格</span>
+        <span data-mode="paw" data-i18n="paw.mark">◎ 探測器已標記</span>
       </div>
     </div>
     <div class="hint" data-i18n-html="board.hint">點擊一個隱藏格子 → 選擇<b>空</b>或你挖到的寶藏，然後選擇與方向相符的擺放。已定位的寶藏仍需挖出。點擊它標記為 ✓ 已挖出。★ 標記接下來最值得挖的未知格子（機率最高）。</div>
     <div class="hint" data-i18n-html="board.hintShortcut">快捷操作：<b>Shift+點擊</b>隱藏格子即可將其標記為空。在觸控裝置上可<b>長按</b>格子。</div>
+    <div class="hint" data-mode="paw" data-i18n-html="paw.hint">遊戲中的探測器標記格子後，請在這裡逐一點擊這些格子並選擇<b>探測器已標記</b>。這些格子下一定有寶藏，其他格子的機率會隨之更新。</div>
   </div>
 </div>
 
@@ -259,6 +275,19 @@
   <p data-i18n="notice.sets">每一關的寶藏都從若干難度相近的組合中隨機抽取。預設會填入網格大小、每格所需鐵鎬，以及該關可能抽到的組合。如果不只一組，請選擇與遊戲中顯示一致的那組。</p>
   <div class="notice-actions">
     <button id="noticeClose" type="button" class="primary" data-i18n="notice.gotIt">知道了</button>
+  </div>
+</dialog>
+
+<!-- Operation Pawprints notice. Its presets are unconfirmed, so this says where they come from and
+     asks for corrections. Opens once per browser, then from the "Report a wrong preset" link. -->
+<dialog id="pawDialog" class="credits-dialog notice-dialog" aria-labelledby="pawTitle">
+  <h2 id="pawTitle" data-i18n="event.pawprints">Operation Pawprints</h2>
+  <p data-i18n="paw.intro">此活動已取代營地尋寶，因此求解器現在預設開啟此模式。仍可在設定面板的「活動」中切換回營地尋寶。</p>
+  <p data-i18n="paw.setup">第 1 至 17 關的預設來自 easterngd 的 pawprints-solver，我們尚未核實，部分內容可能有誤。開挖前，請與遊戲核對棋盤、寶藏和每格所需鐵鎬。如果棋盤不同，請用「編輯棋盤形狀」修正。</p>
+  <p data-i18n="paw.request">如果發現錯誤，或遇到沒有預設的關卡，請在 Discord 張貼截圖。截圖中請包含關卡編號、完整棋盤、寶藏列表和每格所需鐵鎬。</p>
+  <div class="notice-actions">
+    <a href="https://discord.com/channels/1343763804349267989/1517044316177039502" target="_blank" rel="noopener" data-i18n="notice.discord">在 Discord 貼截圖</a>
+    <button id="pawClose" type="button" class="primary" data-i18n="notice.gotIt">知道了</button>
   </div>
 </dialog>
 

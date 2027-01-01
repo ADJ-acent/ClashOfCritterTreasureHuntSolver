@@ -7,8 +7,8 @@
 
 <!-- The JS rewrites document.title from the app.pageTitle i18n string on load; this static title is the
      no-JS / first-paint fallback and is kept in sync with the English app.pageTitle. -->
-<title>Solucionador de probabilidades para la Búsqueda del tesoro de Clash of Critters</title>
-<meta name="description" content="Solucionador gratuito de la Búsqueda del tesoro de Clash of Critters: la probabilidad de cada casilla oculta, la mejor casilla para cavar y los picos que faltan para completar cada escenario.">
+<title>Operation Pawprints | Solucionador de probabilidades para la Búsqueda del tesoro de Clash of Critters</title>
+<meta name="description" content="Solucionador gratuito de Operation Pawprints y la Búsqueda del tesoro de Clash of Critters: la probabilidad de cada casilla oculta, la mejor casilla para cavar y los picos que faltan para completar cada escenario.">
 <link rel="canonical" href="https://adj-acent.github.io/ClashOfCritterTreasureHuntSolver/es/">
 <meta name="robots" content="index, follow">
 
@@ -38,9 +38,9 @@
 
 <!-- Open Graph (link previews on Discord, Reddit, forums, etc.) -->
 <meta property="og:locale" content="es_ES"><meta property="og:type" content="website">
-<meta property="og:site_name" content="Clash of Critters Treasure Hunt Solver">
-<meta property="og:title" content="Solucionador de probabilidades para la Búsqueda del tesoro de Clash of Critters">
-<meta property="og:description" content="Solucionador gratuito de la Búsqueda del tesoro de Clash of Critters: la probabilidad de cada casilla oculta, la mejor casilla para cavar y los picos que faltan para completar cada escenario.">
+<meta property="og:site_name" content="Clash of Critters Operation Pawprints &amp; Treasure Hunt Solver">
+<meta property="og:title" content="Operation Pawprints | Solucionador de probabilidades para la Búsqueda del tesoro de Clash of Critters">
+<meta property="og:description" content="Solucionador gratuito de Operation Pawprints y la Búsqueda del tesoro de Clash of Critters: la probabilidad de cada casilla oculta, la mejor casilla para cavar y los picos que faltan para completar cada escenario.">
 <meta property="og:url" content="https://adj-acent.github.io/ClashOfCritterTreasureHuntSolver/es/">
 <meta property="og:image" content="https://adj-acent.github.io/ClashOfCritterTreasureHuntSolver/icon.png">
 <meta property="og:image:width" content="512">
@@ -48,8 +48,8 @@
 
 <!-- Twitter / X card -->
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="Solucionador de probabilidades para la Búsqueda del tesoro de Clash of Critters">
-<meta name="twitter:description" content="Solucionador gratuito de la Búsqueda del tesoro de Clash of Critters: la probabilidad de cada casilla oculta, la mejor casilla para cavar y los picos que faltan para completar cada escenario.">
+<meta name="twitter:title" content="Operation Pawprints | Solucionador de probabilidades para la Búsqueda del tesoro de Clash of Critters">
+<meta name="twitter:description" content="Solucionador gratuito de Operation Pawprints y la Búsqueda del tesoro de Clash of Critters: la probabilidad de cada casilla oculta, la mejor casilla para cavar y los picos que faltan para completar cada escenario.">
 <meta name="twitter:image" content="https://adj-acent.github.io/ClashOfCritterTreasureHuntSolver/icon.png">
 
 <!-- Structured data: tells Google this is a free browser-based tool -->
@@ -57,11 +57,11 @@
 {
   "@context": "https://schema.org",
   "@type": "WebApplication",
-  "name": "Solucionador de probabilidades para la Búsqueda del tesoro de Clash of Critters",
+  "name": "Operation Pawprints | Solucionador de probabilidades para la Búsqueda del tesoro de Clash of Critters",
   "url": "https://adj-acent.github.io/ClashOfCritterTreasureHuntSolver/es/",
   "image": "https://adj-acent.github.io/ClashOfCritterTreasureHuntSolver/icon.png",
-  "description": "Solucionador gratuito de la Búsqueda del tesoro de Clash of Critters: la probabilidad de cada casilla oculta, la mejor casilla para cavar y los picos que faltan para completar cada escenario.",
-  "keywords": "Clash of Critters, Treasure Hunt, 营地寻宝, 營地尋寶, Chiến Thú Hỗn Chiến, treasure hunt solver, probability, heatmap",
+  "description": "Solucionador gratuito de Operation Pawprints y la Búsqueda del tesoro de Clash of Critters: la probabilidad de cada casilla oculta, la mejor casilla para cavar y los picos que faltan para completar cada escenario.",
+  "keywords": "Clash of Critters, Operation Pawprints, Treasure Hunt, 营地寻宝, 營地尋寶, Chiến Thú Hỗn Chiến, treasure hunt solver, probability, heatmap",
   "applicationCategory": "GameApplication",
   "operatingSystem": "Any (modern web browser)",
   "browserRequirements": "Requires JavaScript",
@@ -98,7 +98,7 @@
 <body>
 <header>
   <div class="head-main">
-    <h1 data-i18n="app.title">Solucionador de probabilidades para la Búsqueda del tesoro de Clash of Critters</h1>
+    <h1 data-i18n="app.title">Operation Pawprints | Solucionador de probabilidades para la Búsqueda del tesoro de Clash of Critters</h1>
     <p data-i18n="app.subtitle">Define el tamaño de la cuadrícula y los tesoros ocultos en este escenario, y luego cava. Cada casilla oculta muestra la probabilidad de que cubra un tesoro.</p>
   </div>
   <!-- Real links, one per locale URL, not a control that swaps text in place: the URL and the
@@ -133,6 +133,15 @@
   <div class="panel controls">
     <section>
       <h2 data-i18n="setup.heading">Configuración del escenario</h2>
+      <!-- Which event the page solves. Elements tagged data-mode show in that event only (setMode()). -->
+      <div class="row" style="margin-bottom:8px">
+        <label><span data-i18n="event.label">Evento</span>
+          <select id="modeSelect">
+            <option value="paw" data-i18n="event.pawprints">Operation Pawprints</option>
+            <option value="hunt" data-i18n="notice.patchHeading">Búsqueda del tesoro</option>
+          </select>
+        </label>
+      </div>
       <div class="row">
         <label><span data-i18n="setup.preset">Preajuste</span>
           <select id="stageSelect">
@@ -150,7 +159,8 @@
       <div id="stageInfo" class="hint"></div>
       <!-- Reopens the patch notice. It sits here, not in the footer, because this is
            where someone meets the set picker and might send a screenshot of a set. -->
-      <button id="presetsLink" type="button" class="linkish" data-i18n="notice.why">¿Por qué un escenario tiene varios conjuntos?</button>
+      <button id="presetsLink" type="button" class="linkish" data-mode="hunt" hidden="" data-i18n="notice.why">¿Por qué un escenario tiene varios conjuntos?</button>
+      <button id="pawShareLink" type="button" class="linkish" data-mode="paw" data-i18n="paw.share">Informar de un preajuste incorrecto</button>
       <div class="row" style="margin-top:8px">
         <label><span data-i18n="setup.gridSize">Tamaño de cuadrícula</span> <input id="gridSize" type="number" min="2" max="12" value="5"> × <span id="gridSizeEcho">5</span></label>
       </div>
@@ -196,6 +206,10 @@
     <label class="dp-toggle" style="display:flex;align-items:center;gap:6px;margin:6px 0;font-size:13px;cursor:pointer" title="Calcula probabilidades exactas con un solucionador de programación dinámica en lugar de muestreo Monte-Carlo. Suele ser igual de rápido o más, pero en los escenarios más densos puede tardar ~0,5–0,7 s y (a diferencia del muestreo) no tiene límite de tiempo. Desactívalo en dispositivos de gama baja." data-i18n-title="dp.title">
       <input type="checkbox" id="dpToggle"> <span data-i18n="dp.label">Probabilidades exactas (DP)</span> <span class="hint" style="display:inline;margin:0" data-i18n="dp.sub">exactas, no muestreadas</span>
     </label>
+    <div id="pawTools" class="row" data-mode="paw">
+      <button id="editShape" type="button" data-i18n="paw.editShape">Editar la forma del tablero</button>
+      <button id="openAll" type="button" hidden="" data-i18n="paw.openAll">Hacer excavables todas las casillas</button>
+    </div>
     <div id="grid"></div>
     <div class="legend">
       <div class="legend-scale"><span>0%</span><div class="bar"></div><span>100%</span></div>
@@ -204,10 +218,12 @@
         <span><span style="display:inline-block;width:11px;height:11px;background:repeating-linear-gradient(45deg,var(--item) 0 3px,#9b7b29 3px 6px);border-radius:2px;vertical-align:middle"></span> <span data-i18n="legend.located">⛏ localizado (enterrado)</span></span>
         <span><span style="display:inline-block;width:11px;height:11px;background:var(--item);border-radius:2px;vertical-align:middle"></span> <span data-i18n="legend.dugOut">✓ excavado</span></span>
         <span data-i18n="legend.best">★ mejor casilla para cavar</span>
+        <span data-mode="paw" data-i18n="paw.mark">◎ Marcada por el Detector</span>
       </div>
     </div>
     <div class="hint" data-i18n-html="board.hint">Haz clic en una casilla oculta → elige <b>Vacía</b> o qué tesoro encontraste, y luego elige la colocación que coincida con la dirección. Los tesoros localizados aún hay que desenterrarlos. Haz clic en uno para marcarlo como ✓ excavado. La ★ marca las casillas desconocidas con mayor probabilidad para cavar a continuación.</div>
     <div class="hint" data-i18n-html="board.hintShortcut">Atajo: <b>Mayús + clic</b> en una casilla oculta la marca como vacía. En pantalla táctil, <b>mantenla pulsada</b>.</div>
+    <div class="hint" data-mode="paw" data-i18n-html="paw.hint">Cuando el Detector marque casillas en el juego, haz clic aquí en cada una y elige <b>Marcada por el Detector</b>. Es seguro que esas casillas tienen tesoro, y las demás probabilidades se actualizan en consecuencia.</div>
   </div>
 </div>
 
@@ -259,6 +275,19 @@
   <p data-i18n="notice.sets">Cada escenario toma sus tesoros de uno de varios conjuntos de dificultad parecida. El preajuste rellena el tamaño de la cuadrícula, los picos por casilla y los conjuntos que ese escenario puede sacar. Cuando hay más de uno, elige el que coincida con lo que te muestra el juego.</p>
   <div class="notice-actions">
     <button id="noticeClose" type="button" class="primary" data-i18n="notice.gotIt">Entendido</button>
+  </div>
+</dialog>
+
+<!-- Operation Pawprints notice. Its presets are unconfirmed, so this says where they come from and
+     asks for corrections. Opens once per browser, then from the "Report a wrong preset" link. -->
+<dialog id="pawDialog" class="credits-dialog notice-dialog" aria-labelledby="pawTitle">
+  <h2 id="pawTitle" data-i18n="event.pawprints">Operation Pawprints</h2>
+  <p data-i18n="paw.intro">Este evento ha sustituido a Búsqueda del tesoro, así que el solucionador ahora se abre en este modo. Búsqueda del tesoro sigue disponible en «Evento», en el panel de configuración.</p>
+  <p data-i18n="paw.setup">Los preajustes de los escenarios 1 a 17 proceden de pawprints-solver, de easterngd. No los hemos confirmado, así que algunos pueden ser incorrectos. Antes de cavar, compara con el juego el tablero, los tesoros y los picos por casilla. Si el tablero es distinto, corrígelo con «Editar la forma del tablero».</p>
+  <p data-i18n="paw.request">Si encuentras un error o llegas a un escenario sin preajuste, publica una captura en Discord. Procura que se vean el número de escenario, el tablero completo, la lista de tesoros y los picos por casilla.</p>
+  <div class="notice-actions">
+    <a href="https://discord.com/channels/1343763804349267989/1517044316177039502" target="_blank" rel="noopener" data-i18n="notice.discord">Publicar una captura en Discord</a>
+    <button id="pawClose" type="button" class="primary" data-i18n="notice.gotIt">Entendido</button>
   </div>
 </dialog>
 

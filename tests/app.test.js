@@ -29,6 +29,9 @@ const HTML = inlineAssets(fs.readFileSync(path.join(ROOT, "index.html"), "utf8")
 // so by default the app's persistence is a no-op and every boot starts clean. Pass
 // a storage shim (see makeStorage) to exercise it, reusing one across two boots to
 // simulate a refresh.
+//
+// The page opens in Operation Pawprints. This file covers Treasure Hunt, so boot() switches to
+// it; tests/pawprints.test.js covers the other event and the default.
 function boot({ storage, html = HTML } = {}) {
   const errors = [];
   const { window } = new JSDOM(html, {
@@ -41,6 +44,7 @@ function boot({ storage, html = HTML } = {}) {
       win.addEventListener("error", e => errors.push(e.error ? e.error.stack : e.message));
     },
   });
+  window.setMode("hunt");
   return { window, doc: window.document, errors };
 }
 
@@ -708,7 +712,7 @@ test("a prerendered locale page boots in its language, static chrome and dynamic
 
 test("the English root keeps its strings byte-identical (the other tests assert on them)", () => {
   const { window, doc } = boot();
-  assert.strictEqual(doc.querySelector("h1").textContent, "Clash of Critters Treasure Hunt Probability Solver");
+  assert.strictEqual(doc.querySelector("h1").textContent, "Clash of Critters Operation Pawprints & Treasure Hunt Solver");
   assert.match(doc.querySelector("#status").textContent, /Remaining to find: 1×3 \(3 left\)\./);
   loadFix(window, FIX.empty);
   assert.match(doc.querySelector("#status").textContent, /Add this stage's treasures in the setup panel\./);
