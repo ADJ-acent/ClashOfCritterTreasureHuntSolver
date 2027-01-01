@@ -171,8 +171,6 @@ test("the estimate respects the shape and the marks", async () => {
   mark(window, doc, 7);
   // Dig the marked tile, then its partner: 2 digs at 15, never a wasted one.
   assert.match(await estimate(window, doc), /≈ 30 pickaxes/);
-  doc.querySelector("#bombToggle").checked = true;
-  assert.match(await estimate(window, doc), /≈ 30 pickaxes/);
   mark(window, doc, 2);
   assert.match(await estimate(window, doc), /Can't place/);
 });
@@ -282,4 +280,70 @@ test("Treasure Hunt's bomb exceptions don't leak into stages with the same numbe
   window.loadStage(6, 1);
   window.useBombTable();
   assert.strictEqual(window.eval("bombTotal"), 10000);
+});
+
+test("bombs are Treasure Hunt only: hidden and ignored here, and the choice is kept", async () => {
+  const { window, doc } = boot(makeStorage({ "th.bomb": "1", "th.pawNotice": "1" }));
+  const row = doc.querySelector("#bombToggle").closest("[data-mode]");
+  assert.ok(row.hidden);
+  assert.match(await estimate(window, doc), /excludes bombs/);
+  setMode(window, doc, "hunt");
+  assert.ok(!row.hidden);
+  assert.ok(doc.querySelector("#bombToggle").checked);
+  assert.match(await estimate(window, doc), /includes bombs/);
+});
+
+const advice = async doc => {
+  for (let k = 0; k < 200; k++) {
+    await new Promise(r => setTimeout(r, 25));
+    const s = doc.querySelector("#detectorOut").textContent;
+    if (s && !/checking/.test(s)) return s;
+  }
+  return doc.querySelector("#detectorOut").textContent;
+};
+
+test("the DP lists every layout exactly once, matching its own counts", () => {
+  const { window } = boot();
+  const out = window.eval(`(() => {
+    loadStage(3, 0); setMark(23); const dp = lastResult, cover = new Float64Array(49), seen = new Set();
+    for (const lay of dp.layouts()) {
+      seen.add(lay.map(String).sort().join("|"));
+      for (const [at, w, h] of lay) for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) cover[at + r * 7 + c]++;
+    }
+    return { total: dp.total, seen: seen.size, same: cover.every((v, i) => v === dp.cover[i]) };
+    function setMark(i) { state.cells[i].mark = true; recompute(); }
+  })()`);
+  assert.ok(out.total > 100);
+  assert.strictEqual(out.seen, out.total);
+  assert.ok(out.same);
+});
+
+test("Detector advice matches an independent simulation of stage 4", () => {
+  // Saved digs by treasures found first, from a separate exact-enumeration run: 1.12 1.65 2.31 1.71
+  const { window } = boot();
+  const r = window.eval(`(() => { loadStage(4, 0); const s = detectorSim(7, lastResult.layouts(), []); while (!s.step(1000)); return s.result(); })()`);
+  assert.strictEqual(r.kind, "wait");
+  assert.strictEqual(r.k, 2);
+  [1.12, 1.65, 2.31, 1.71].forEach((v, k) => assert.ok(Math.abs(r.save[k] - v) < 0.4, `k=${k}: ${r.save[k]} vs ${v}`));
+});
+
+test("the board says whether the Detector is worth using", async () => {
+  const { window, doc } = bootBlank();
+  shape(window, doc, [0, 1, 2, 7]);
+  add(window, doc, "1×2");                         // a third of a dig at stake: not worth a charge
+  assert.match(await advice(doc), /keep it for another stage.*0\.3 digs \(5 pickaxes\)/);
+  const kind = () => doc.querySelector("#detectorOut").dataset.kind;      // drives the colour
+  assert.strictEqual(kind(), "keep");
+  click(window, doc.querySelector("#editShape"));
+  assert.strictEqual(doc.querySelector("#detectorOut").textContent, "", "no advice while the shape is edited");
+  click(window, doc.querySelector("#openAll"));
+  click(window, doc.querySelector("#editShape"));
+  assert.match(await advice(doc), /use it now/, "one 1×2 somewhere in 49 tiles");
+  assert.strictEqual(kind(), "now");
+  window.loadStage(12);
+  assert.match(await advice(doc), /Too many layouts/);
+  assert.strictEqual(kind(), "wait");
+  setMode(window, doc, "hunt");
+  assert.ok(doc.querySelector("#detectorOut").hidden);
+  assert.strictEqual(doc.querySelector("#detectorOut").textContent, "");
 });

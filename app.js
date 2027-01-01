@@ -808,7 +808,7 @@ function solve() {
     const dp = dpSolve(N, blocked, groups, marks);   // groups are {w,h,rem}
     if (dp) {                                  // null => over state budget; fall back
       for (let i = 0; i < M; i++) cover[i] = dp.cover[i];
-      return { cover, total: dp.total, mode: "dp", hidden, blocked, ok: dp.total > 0 };
+      return { cover, total: dp.total, mode: "dp", hidden, blocked, ok: dp.total > 0, layouts: dp.layouts };
     }
   }
 
@@ -930,7 +930,10 @@ function dpEnabled() {
 }
 
 // The bomb toggle (estimator only): when on, the estimate simulates the game's bombs.
+// Treasure Hunt only: we haven't confirmed that Operation Pawprints has bombs, so there the
+// toggle is hidden and ignored. The player's Treasure Hunt choice is kept.
 function bombEnabled() {
+  if (mode !== "hunt") return false;
   const el = document.getElementById("bombToggle");
   return el ? el.checked : false;   // default off; opt-in, persisted in localStorage["th.bomb"]
 }
@@ -986,6 +989,7 @@ function dpSolve(N, blocked, types, marks = []) {
   // pass 2: forward F + coverage
   const cover = new Float64Array(M);
   if (total === 0) return { cover, total };
+  const placed = [];       // treasures on the current path, as [top-left cell, w, h]
   function enumFill(r, c, P, counts, nextP, occ, cb) {
     if (c === N) { cb(nextP, counts, occ); return; }
     if (P[c] > 0) { nextP[c] = P[c] - 1; occ.push(c); enumFill(r, c + 1, P, counts, nextP, occ, cb); occ.pop(); return; }
@@ -999,7 +1003,9 @@ function dpSolve(N, blocked, types, marks = []) {
         if (!ok) continue;
         counts[t]--; const base = occ.length;
         for (let cc = c; cc < c + pw; cc++) { nextP[cc] = ph - 1; occ.push(cc); }
+        placed.push([r * N + c, pw, ph]);
         enumFill(r, c + pw, P, counts, nextP, occ, cb); occ.length = base; counts[t]++;
+        placed.pop();
       }
     }
   }
@@ -1022,7 +1028,21 @@ function dpSolve(N, blocked, types, marks = []) {
     }
     cur = nxt;
   }
-  return { cover, total };
+
+  // List every layout, each as [top-left cell, w, h] per treasure. Only follows fills that the
+  // memo says can be completed, so it never hits a dead end. The caller checks `total` first.
+  function layouts() {
+    const out = [];
+    (function go(r, P, counts) {
+      if (r === N) { out.push(placed.slice()); return; }
+      enumFill(r, 0, P, counts, new Int32Array(N), [], (exitP, exitCounts) => {
+        if (r + 1 === N ? exitCounts.every(v => v === 0) : memo.get(fullKey(r + 1, exitP, exitCounts)))
+          go(r + 1, exitP, exitCounts);
+      });
+    })(0, new Int32Array(N), full.slice());
+    return out;
+  }
+  return { cover, total, layouts };
 }
 
 /* ============================================================
@@ -1298,6 +1318,141 @@ function estimateSolve() {
   return { mean, p10: pct(0.10), p90: pct(0.90), min: results[0], max: results[n - 1], trials: n };
 }
 
+/* ============================================================
+   DETECTOR ADVICE (Operation Pawprints)
+   Is a Detector worth using on this board, and when? Charges stack, so "keep it" is a real
+   answer. Plays the same random layouts out several ways (never use it, use it now, use it
+   once k more treasures are found) and compares the empty digs each one wastes. Treasure
+   tiles cost the same either way, so empty digs are the whole difference.
+
+   Play follows the heatmap: always the likeliest tile, given everything dug so far. The
+   chances come from the full list of layouts, narrowed after each dig. It has to be the full
+   list: with a random sample of them the simulated player soon has only the true layout left
+   and finds everything by magic, which hides most of what a Detector is worth. Boards with
+   more than DET_MAX_LAYOUTS get no number until a few more digs narrow them down.
+   Located treasures are dug out before a use, so no mark is wasted on them.
+   ============================================================ */
+const DET_MAX_LAYOUTS = 120000, DET_GAMES = 1000, DET_TIME_MS = 2000, DET_SLICE_MS = 12;
+const DET_MIN_SAVE = 0.5;     // digs. Below this, keep the charge for another board
+const DET_WAIT_MARGIN = 0.1;  // digs. Waiting longer must gain more than the noise
+
+// { step(ms), result() } for a board's layouts, as listed by dpSolve().layouts().
+function detectorSim(N, layouts, marks) {
+  const M = N * N, K = layouts[0].length, n = layouts.length;
+  const ids = new Map(), tiles = [];
+  const L = new Uint16Array(n * K), own = new Uint8Array(n * M);   // own: 1 + which treasure covers the cell
+  layouts.forEach((lay, l) => lay.forEach(([at, w, h], k) => {
+    const key = (at * 16 + w) * 16 + h;
+    let id = ids.get(key);
+    if (id === undefined) {
+      ids.set(key, id = tiles.length);
+      const t = []; for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) t.push(at + r * N + c);
+      tiles.push(t);
+    }
+    L[l * K + k] = id;
+    for (const x of tiles[id]) own[l * M + x] = k + 1;
+  }));
+  const at = (l, x) => { const k = own[l * M + x]; return k ? L[l * K + k - 1] : -1; };
+  const all = Int32Array.from({ length: n }, (_, i) => i);
+  const heatOf = S => {
+    const c = new Int32Array(tiles.length), h = new Float64Array(M);
+    for (const l of S) for (let k = 0; k < K; k++) c[L[l * K + k]]++;
+    c.forEach((v, id) => { if (v) for (const x of tiles[id]) h[x] += v; });
+    return h;
+  };
+  // Ties go by a fixed random order, so games that see the same things make the same moves.
+  const rank = Float64Array.from({ length: M }, () => Math.random() * 1e-6);
+  const pick = (S, known, marked) => {
+    const h = heatOf(S);
+    let best = -1, bestV = -1;
+    for (let x = 0; x < M; x++) if (!known[x]) {
+      const v = (marked[x] ? 2 * S.length : h[x]) + rank[x];
+      if (v > bestV) { bestV = v; best = x; }
+    }
+    return best;
+  };
+  const narrow = (S, x, id) => S.filter(l => at(l, x) === id);
+
+  // Until the Detector is used, play depends only on what each dig showed. Games share that
+  // part through this tree, which is what makes the full list of layouts affordable.
+  const root = { S: all, best: -1, kids: new Map() };
+  const start = new Uint8Array(M);
+  for (const m of marks) start[m] = 1;
+
+  function play(truth, useAt) {
+    let node = root, S = all, wasted = 0, found = 0, used = false;
+    const known = new Uint8Array(M), marked = start.slice();
+    while (found < K) {
+      if (!used && found >= useAt) {
+        used = true;
+        const bag = [], hit = [];
+        for (let x = 0; x < M; x++) if (!known[x] && own[truth * M + x]) bag.push(x);
+        while (hit.length < 3 && bag.length) hit.push(bag.splice((Math.random() * bag.length) | 0, 1)[0]);
+        for (const x of hit) marked[x] = 1;
+        S = S.filter(l => hit.every(x => own[l * M + x]));
+      }
+      let best;
+      if (used) best = pick(S, known, marked);
+      else best = node.best < 0 ? (node.best = pick(S, known, marked)) : node.best;
+      const id = at(truth, best);
+      if (id < 0) { known[best] = 1; wasted++; }
+      else { for (const x of tiles[id]) known[x] = 1; found++; }
+      if (found === K) break;
+      if (used) { S = narrow(S, best, id); continue; }
+      let kid = node.kids.get(id);
+      if (!kid) node.kids.set(id, kid = { S: narrow(S, best, id), best: -1, kids: new Map() });
+      node = kid; S = kid.S;
+    }
+    return wasted;
+  }
+
+  const saved = new Float64Array(K);                // by how many more treasures to find first
+  let games = 0;
+  return {
+    step(ms) {
+      const t0 = performance.now();
+      do {
+        const truth = (Math.random() * n) | 0, never = play(truth, Infinity);
+        for (let k = 0; k < K; k++) saved[k] += never - play(truth, k);
+        games++;
+      } while (games < DET_GAMES && performance.now() - t0 < ms);
+      return games >= DET_GAMES;
+    },
+    result() {
+      const save = Array.from(saved, v => v / games);
+      const top = Math.max(...save), k = save.findIndex(v => v >= top - DET_WAIT_MARGIN);   // near ties: the earliest
+      return { kind: save[k] < DET_MIN_SAVE ? "keep" : k ? "wait" : "now", k, save, games };
+    },
+  };
+}
+
+// Runs after every change to the board, in short slices so the page stays responsive.
+// The next change cancels it.
+let detTimer = 0;
+function scheduleDetectorAdvice(res) {
+  clearTimeout(detTimer);
+  const out = $("#detectorOut");
+  // kind picks the colour and icon in styles.css: now, wait, keep or checking
+  const show = (kind, text) => { out.dataset.kind = kind; out.textContent = text; };
+  show("", "");
+  if (mode !== "paw" || shapeEdit || !res.layouts || !res.ok) return;
+  show("checking", t("det.checking"));
+  const marks = markedCells(), pick = Math.max(1, +$("#pickPerTile").value || 1);
+  const buried = state.cells.some(c => c.status === "item" && !c.dug);
+  let sim = null, spent = 0;
+  const tick = () => {
+    if (res.total > DET_MAX_LAYOUTS) { show("wait", t("det.tooMany")); return; }
+    if (!sim) sim = detectorSim(state.N, res.layouts(), marks);
+    const t0 = performance.now(), done = sim.step(DET_SLICE_MS);
+    spent += performance.now() - t0;
+    if (!done && spent < DET_TIME_MS) { detTimer = setTimeout(tick, 0); return; }
+    const r = sim.result(), d = Math.max(0, r.save[r.k]);
+    show(r.kind, t("det." + r.kind, { n: r.k, digs: d.toLocaleString(LANG, { minimumFractionDigits: 1, maximumFractionDigits: 1 }), picks: nfmt(Math.round(d * pick)) })
+      + (r.kind === "now" && buried ? " " + t("det.digFirst") : ""));
+  };
+  detTimer = setTimeout(tick, 200);
+}
+
 function runEstimate() {
   const out = $("#estimateOut");
   const pick = Math.max(1, +$("#pickPerTile").value || 1);
@@ -1419,6 +1574,7 @@ function recompute() {
   }
   $("#status").innerHTML = msg;
   $("#estimateOut").textContent = "";   // board changed -> previous estimate is stale
+  scheduleDetectorAdvice(res);
   saveBoard();                          // every board mutation lands here
 }
 
@@ -1781,7 +1937,7 @@ if (setDialog) {
   setDialog.addEventListener("close", () => { if (!setChoiceMade) $("#stageSelect").value = loadedStageValue; });
 }
 $("#gridSize").addEventListener("input", e => { $("#gridSizeEcho").textContent = e.target.value; markCustom(); saveBoard(); });
-$("#pickPerTile").addEventListener("input", saveBoard);
+$("#pickPerTile").addEventListener("input", () => { saveBoard(); scheduleDetectorAdvice(lastResult); });
 $("#addPiece").onclick = () => { addPiece($("#newW").value, $("#newH").value, $("#newC").value); piecesEdited(); };
 $("#newGame").onclick = () => newGame();
 $("#clearDigs").onclick = clearDigs;
